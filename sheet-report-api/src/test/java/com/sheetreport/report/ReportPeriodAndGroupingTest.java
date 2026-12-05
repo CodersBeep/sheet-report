@@ -543,4 +543,26 @@ class ReportPeriodAndGroupingTest {
         assertEquals("SKU", ReportComposer.inSentence("SKU"));
         assertEquals("customer name", ReportComposer.inSentence("Customer Name"));
     }
+
+    @Test
+    void monthlyDataDatedOnTheFirstIsAWholeMonthNotAnUnfinishedOne() {
+        var rows = List.of(
+                row("Month", "2026-10-01", "Line", "A", "Revenue", 100, "Cost", 40),
+                row("Month", "2026-10-01", "Line", "B", "Revenue", 300, "Cost", 100),
+                row("Month", "2026-11-01", "Line", "A", "Revenue", 150, "Cost", 50),
+                row("Month", "2026-11-01", "Line", "B", "Revenue", 350, "Cost", 120));
+        var out = composer.compose(spec("Month", "MONTH", "USD",
+                section("kpi").revenueColumn("Revenue").costColumn("Cost").compare(true).build(),
+                section("chart").groupBy("Line").measures(List.of("Revenue")).build(),
+                section("summary").build()), table(rows));
+        var kpi = out.getSections().get(0);
+        assertEquals("Nov 2026", kpi.getCurrentPeriodLabel());
+        assertEquals("Oct 2026", kpi.getPreviousPeriodLabel());
+        assertEquals("2026-11-30", out.getPeriodEnd());
+        String text = out.getSections().get(2).getText();
+        assertTrue(text.contains("Nov 30, 2026"), text);
+        assertFalse(text.contains("1–1"), text);
+        // The breakdown is over both months, and says so after the single-month figure.
+        assertTrue(text.contains("B was the largest line over Oct–Nov 2026, at $650"), text);
+    }
 }
