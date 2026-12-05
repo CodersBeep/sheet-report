@@ -52,7 +52,7 @@ describe('App', () => {
       totalRows: 1,
       totalColumns: 1
     });
-    const profiling = http.expectOne('http://localhost:8080/api/profiling/analyze');
+    const profiling = http.expectOne('/api/profiling/analyze');
     expect(profiling.request.body).toEqual(table);
     profiling.flush([{
       columnName: 'Revenue',

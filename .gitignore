@@ -15,3 +15,6 @@ sheet-report-api/data/
 
 # Local test account for test-data/run_api_check.py
 test-data/*.local
+
+# Database backups
+backups/
