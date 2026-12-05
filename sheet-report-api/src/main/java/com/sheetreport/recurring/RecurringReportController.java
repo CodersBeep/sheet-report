@@ -15,10 +15,11 @@ import java.util.UUID;
 public class RecurringReportController {
 
     public record CreateRequest(String sourceReportId, String name, List<String> recipients, Integer reminderDay) { }
-    public record UpdateRequest(String name, List<String> recipients, Integer reminderDay) { }
+    public record UpdateRequest(String name, List<String> recipients, Integer reminderDay,
+                                String splitColumn, Map<String, List<String>> clientRecipients) { }
     public record RunRequest(List<Map<String, Object>> rows) { }
-    public record RunResult(String reportId) { }
     public record SendRequest(List<String> recipients, String message) { }
+    public record SendClientsRequest(String message) { }
 
     private final RecurringReportService service;
     private final DeliveryService deliveries;
@@ -54,7 +55,7 @@ public class RecurringReportController {
 
     @PutMapping("/api/recurring-reports/{id}")
     public RecurringReportService.Detail update(@PathVariable UUID id, @RequestBody UpdateRequest r) {
-        return service.update(workspace.id(), id, r.name(), r.recipients(), r.reminderDay());
+        return service.update(workspace.id(), id, r.name(), r.recipients(), r.reminderDay(), r.splitColumn(), r.clientRecipients());
     }
 
     @DeleteMapping("/api/recurring-reports/{id}")
@@ -65,12 +66,12 @@ public class RecurringReportController {
 
     /** Rebuilds the report from a new file's rows with the saved layout. */
     @PostMapping("/api/recurring-reports/{id}/run")
-    public RunResult run(@PathVariable UUID id, @RequestBody RunRequest r) {
+    public RecurringReportService.RunResult run(@PathVariable UUID id, @RequestBody RunRequest r) {
         verified.requireVerified();
         UUID ws = workspace.id();
         service.find(ws, id); // 404 before spending quota
         plans.requireQuota(ws);
-        return new RunResult(service.run(ws, id, r.rows(), branding.getBranding(ws.toString())));
+        return service.run(ws, id, r.rows(), branding.getBranding(ws.toString()));
     }
 
     /** The recurring report a saved report belongs to; 204 when it has none. */
@@ -83,6 +84,13 @@ public class RecurringReportController {
     public DeliveryService.DeliveryView send(@PathVariable String reportId, @RequestBody(required = false) SendRequest r) {
         verified.requireVerified();
         return deliveries.request(workspace.id(), reportId, r == null ? null : r.recipients(), r == null ? null : r.message());
+    }
+
+    /** Sends each client report of a split run to that client's recipients. */
+    @PostMapping("/api/reports/{reportId}/send-clients")
+    public DeliveryService.ClientSendResult sendClients(@PathVariable String reportId, @RequestBody(required = false) SendClientsRequest r) {
+        verified.requireVerified();
+        return deliveries.requestForClients(workspace.id(), reportId, r == null ? null : r.message());
     }
 
     @GetMapping("/api/reports/{reportId}/deliveries")

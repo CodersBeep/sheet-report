@@ -19,3 +19,11 @@ h3 { margin: 0 0 .75rem; font-size: 1rem; }
 .danger-zone { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 label.btn.disabled { opacity: .55; pointer-events: none; }
+.clients-row { display: block !important; padding: 0 0 .75rem 1rem !important;
+  summary { cursor: pointer; color: var(--text-2); font-size: .9rem; } }
+.rows.sub li { padding: .5rem 0; }
+.clients { border: 1px solid var(--border); border-radius: 8px; padding: .75rem; display: grid; gap: .5rem;
+  legend { font-weight: 600; padding: 0 .25rem; }
+  .client { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: .75rem; align-items: center; }
+  .add-client { display: flex; gap: .5rem; input { flex: 1; } } }
+.notice p { margin: .2rem 0; }

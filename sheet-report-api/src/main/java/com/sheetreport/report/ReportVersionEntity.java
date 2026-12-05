@@ -29,6 +29,14 @@ public class ReportVersionEntity {
     @Column(name = "recurring_report_id")
     private UUID recurringReportId;
 
+    /** For a client report: the overall report of the same run. Client reports don't count against the plan. */
+    @Column(name = "parent_report_id")
+    private UUID parentReportId;
+
+    /** For a client report: the value of the split column this report covers. */
+    @Column(name = "client_name")
+    private String clientName;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 }
