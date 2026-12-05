@@ -42,6 +42,12 @@ PDFs are rendered with an installed Google Chrome (or Microsoft Edge). If neithe
 
 Upload a file, confirm what each column means, choose which columns are revenue and cost, build a report, preview it, and export a PDF. Every number is calculated from your data; skipped or odd cells are listed as warnings on the report. Layouts can be saved as templates, and past reports reopened from Templates & history.
 
+## Monthly reports
+
+On a report's preview, **Make it monthly** saves its setup (layout, period and currency settings, notes; never the numbers) with the client's email addresses and an optional reminder day (1st to 28th). Monthly reports are listed under the account menu. On a monthly report's page, **Upload new data** rebuilds the same report from the next file; the file must have every column the layout uses, and the page lists them. **Send to client** on any saved report emails its PDF to each address, with replies going to the account owner. Each send is recorded and shown in the report's history.
+
+Reminders go out once on the chosen day (the scheduler runs hourly; `APP_REMINDERS_CRON` changes that, `APP_REMINDERS_ENABLED=false` turns it off). Sending needs a mail server (see below) and a verified email, and is limited to 20 sends an hour per workspace and 10 recipients per report.
+
 ## Email (verification and password reset)
 
 New accounts must verify their email before creating reports, and anyone can reset a forgotten password by email. Links are single-use, verification links last 24 hours, reset links last 1 hour, and a reset signs out every existing session.

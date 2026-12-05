@@ -28,6 +28,11 @@ public class ReportService {
     public record ReportSummary(String id, String title, java.time.OffsetDateTime createdAt) { }
 
     public String createReport(UUID workspaceId, ReportSpecification spec) {
+        return createReport(workspaceId, spec, null);
+    }
+
+    /** @param recurringReportId the recurring report this run belongs to, or null. */
+    public String createReport(UUID workspaceId, ReportSpecification spec, UUID recurringReportId) {
         UUID id = UUID.randomUUID();
         if (repository != null) {
             try {
@@ -36,6 +41,7 @@ public class ReportService {
                 entity.setWorkspaceId(workspaceId);
                 entity.setTitle(spec.getTitle() == null || spec.getTitle().isBlank() ? "Untitled report" : spec.getTitle());
                 entity.setContentJson(objectMapper.writeValueAsString(spec));
+                entity.setRecurringReportId(recurringReportId);
                 repository.save(entity);
             } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
                 throw new IllegalStateException("Could not serialise report", e);
@@ -49,6 +55,27 @@ public class ReportService {
         if (repository == null) return java.util.List.of();
         return repository.findTop50ByWorkspaceIdOrderByCreatedAtDesc(workspaceId).stream()
                 .map(e -> new ReportSummary(e.getId().toString(), e.getTitle(), e.getCreatedAt())).toList();
+    }
+
+    /** The recurring report a saved report belongs to, if any. */
+    public java.util.Optional<UUID> recurringIdOf(UUID workspaceId, String id) {
+        if (repository == null) return java.util.Optional.empty();
+        try {
+            return repository.findById(UUID.fromString(id))
+                    .filter(e -> e.getWorkspaceId().equals(workspaceId))
+                    .map(ReportVersionEntity::getRecurringReportId);
+        } catch (IllegalArgumentException e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** Links an existing report to a recurring report (the report it was made from). */
+    public void attachToRecurring(UUID workspaceId, String id, UUID recurringReportId) {
+        if (repository == null) return;
+        repository.findById(UUID.fromString(id)).filter(e -> e.getWorkspaceId().equals(workspaceId)).ifPresent(e -> {
+            e.setRecurringReportId(recurringReportId);
+            repository.save(e);
+        });
     }
 
     /** The report, only if it belongs to the given workspace; otherwise null (same as not found). */

@@ -27,3 +27,9 @@ table.data { border-collapse: collapse; width: 100%; font-size: .88rem;
   tr.totals th, tr.totals td { font-weight: 700; border-top: 2px solid var(--p-text); border-bottom: 0; } }
 .warn { color: #8a5a00; background: #fff3d6; padding: .4rem .7rem; border-radius: 6px; font-size: .8rem; margin: .6rem 0 0; }
 @media (max-width: 640px) { .paper { padding: 1.25rem; } }
+
+.panel { display: grid; gap: .8rem; margin-bottom: 1.25rem; .muted { margin: -.4rem 0 0; } }
+.panel-title { font-size: 1rem; }
+.panel-actions { display: flex; gap: .5rem; }
+.hint { font-weight: 400; color: var(--text-2); }
+.bar-actions { flex-wrap: wrap; }

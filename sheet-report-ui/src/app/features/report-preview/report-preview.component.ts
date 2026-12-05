@@ -1,7 +1,10 @@
 import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReportService } from '../../core/services/report.service';
+import { Delivery, RecurringService, RecurringSummary, parseEmails } from '../../core/services/recurring.service';
+import { REMINDER_DAYS, ordinal } from '../recurring/recurring-format';
 import type { EChartsOption } from 'echarts';
 import { apiError } from '../../core/api-error';
 import { formatComparison, formatMetric, formatPeriod } from '../../shared/format';
@@ -15,7 +18,7 @@ const PAPER = { series: ['#257de0', '#f47230', '#00b894'], text: '#55657e', grid
 @Component({
   selector: 'app-report-preview',
   standalone: true,
-  imports: [CommonModule, EchartDirective, RouterLink],
+  imports: [CommonModule, FormsModule, EchartDirective, RouterLink],
   templateUrl: './report-preview.component.html',
   styleUrl: './report-preview.component.scss'
 })
@@ -28,13 +31,87 @@ export class ReportPreviewComponent implements OnInit {
   private readonly _spec = signal<ReportSpecification | null>(null);
   readonly specSignal = this._spec;
 
+  private readonly recurringService = inject(RecurringService);
+  readonly reportId = signal<string | null>(null);
+  readonly recurring = signal<RecurringSummary | null>(null);
+  readonly lastDelivery = signal<Delivery | null>(null);
+  readonly panel = signal<'monthly' | 'send' | null>(null);
+  readonly busy = signal(false);
+  readonly reminderDays = REMINDER_DAYS;
+  readonly ordinal = ordinal;
+  monthlyName = '';
+  monthlyRecipients = '';
+  monthlyReminder: number | null = 1;
+  sendTo = '';
+  sendMessage = '';
+
   ngOnInit(): void {
     const id = this.route.snapshot.queryParamMap.get('id');
     if (!id) return;
+    this.reportId.set(id);
     this.reportService.get(id).subscribe({
       next: spec => this._spec.set(spec),
       error: () => this.errorMessage.set('Could not load the report.')
     });
+    this.recurringService.forReport(id).subscribe({ next: r => this.recurring.set(r), error: () => { /* optional */ } });
+    this.recurringService.deliveries(id).subscribe({ next: d => this.lastDelivery.set(d[0] ?? null), error: () => { /* optional */ } });
+  }
+
+  openPanel(which: 'monthly' | 'send'): void {
+    if (this.panel() === which) { this.panel.set(null); return; }
+    this.errorMessage.set('');
+    if (which === 'monthly' && !this.monthlyName) this.monthlyName = this._spec()?.title ?? '';
+    if (which === 'send' && !this.sendTo) this.sendTo = (this.recurring()?.recipients ?? []).join(', ');
+    this.panel.set(which);
+  }
+
+  makeMonthly(): void {
+    const id = this.reportId();
+    if (!id || this.busy()) return;
+    this.busy.set(true);
+    this.errorMessage.set('');
+    this.recurringService.create(id, { name: this.monthlyName, recipients: parseEmails(this.monthlyRecipients), reminderDay: this.monthlyReminder })
+      .subscribe({
+        next: d => {
+          this.busy.set(false);
+          this.panel.set(null);
+          this.recurring.set({ id: d.id, name: d.name, recipients: d.recipients, reminderDay: d.reminderDay, runs: d.history.length });
+        },
+        error: e => { this.busy.set(false); this.errorMessage.set(apiError(e, 'Could not save the monthly report.')); }
+      });
+  }
+
+  send(): void {
+    const id = this.reportId();
+    const to = parseEmails(this.sendTo);
+    if (!id || this.busy()) return;
+    if (!to.length) { this.errorMessage.set('Add at least one email address.'); return; }
+    this.busy.set(true);
+    this.errorMessage.set('');
+    this.recurringService.send(id, to, this.sendMessage).subscribe({
+      next: d => { this.busy.set(false); this.panel.set(null); this.lastDelivery.set(d); this.pollDelivery(id, d.id, 0); },
+      error: e => { this.busy.set(false); this.errorMessage.set(apiError(e, 'Could not send the report.')); }
+    });
+  }
+
+  /** The PDF is rendered in the background; follow the delivery until it is sent or fails. */
+  private pollDelivery(reportId: string, deliveryId: string, attempt: number): void {
+    if (attempt > 90) return;
+    setTimeout(() => this.recurringService.deliveries(reportId).subscribe({
+      next: list => {
+        const d = list.find(x => x.id === deliveryId);
+        if (!d) return;
+        this.lastDelivery.set(d);
+        if (d.status === 'PENDING') this.pollDelivery(reportId, deliveryId, attempt + 1);
+      }
+    }), 1000);
+  }
+
+  deliveryText(d: Delivery): string {
+    const to = d.recipients.join(', ');
+    if (d.status === 'SENT') return `Sent to ${to} on ${new Date(d.sentAt ?? d.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.`;
+    if (d.status === 'PENDING') return `Sending to ${to}…`;
+    return `Not sent: ${d.errorMessage ?? 'something went wrong.'}`;
   }
 
   /** The preview is drawn on a white page like the PDF, so charts use the light palette whatever the app theme is. */

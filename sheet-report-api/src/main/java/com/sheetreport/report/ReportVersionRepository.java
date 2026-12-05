@@ -8,4 +8,6 @@ public interface ReportVersionRepository extends JpaRepository<ReportVersionEnti
     long countByWorkspaceIdAndCreatedAtGreaterThanEqual(UUID workspaceId, java.time.OffsetDateTime since);
 
     List<ReportVersionEntity> findTop50ByWorkspaceIdOrderByCreatedAtDesc(UUID workspaceId);
+
+    List<ReportVersionEntity> findTop50ByWorkspaceIdAndRecurringReportIdOrderByCreatedAtDesc(UUID workspaceId, UUID recurringReportId);
 }

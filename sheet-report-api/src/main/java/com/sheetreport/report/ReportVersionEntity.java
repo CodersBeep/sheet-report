@@ -25,6 +25,10 @@ public class ReportVersionEntity {
     @Column(name = "content_json", nullable = false)
     private String contentJson;
 
+    /** The recurring report this was generated for, if any. */
+    @Column(name = "recurring_report_id")
+    private UUID recurringReportId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 }

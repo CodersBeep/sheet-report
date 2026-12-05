@@ -18,11 +18,18 @@ public class ExportService {
     }
 
     public Export triggerExport(UUID reportVersionId, UUID workspaceId) {
+        return triggerExport(reportVersionId, workspaceId, null);
+    }
+
+    /** @param deliveryId when set, the worker emails the finished PDF for this delivery. */
+    public Export triggerExport(UUID reportVersionId, UUID workspaceId, UUID deliveryId) {
         Export e = new Export();
         e.setReportVersionId(reportVersionId);
         e.setStatus("PENDING");
         Export saved = exportRepo.save(e);
-        jobService.enqueue("PDF_EXPORT", "{\"exportId\":\"" + saved.getId() + "\"}", workspaceId);
+        String payload = "{\"exportId\":\"" + saved.getId() + "\""
+                + (deliveryId == null ? "" : ",\"deliveryId\":\"" + deliveryId + "\"") + "}";
+        jobService.enqueue("PDF_EXPORT", payload, workspaceId);
         return saved;
     }
 

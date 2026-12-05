@@ -29,11 +29,13 @@ public class ExportWorker {
     private final ExportStorage storage;
     private final ObjectMapper mapper;
     private final com.sheetreport.billing.PlanService plans;
+    private final com.sheetreport.recurring.DeliveryService deliveries;
 
     public ExportWorker(JobService jobs, ExportRepository exports, ReportService reports,
                         PdfRenderService renderer, ExportStorage storage, ObjectMapper mapper,
-                        com.sheetreport.billing.PlanService plans) {
+                        com.sheetreport.billing.PlanService plans, com.sheetreport.recurring.DeliveryService deliveries) {
         this.plans = plans;
+        this.deliveries = deliveries;
         this.jobs = jobs; this.exports = exports; this.reports = reports;
         this.renderer = renderer; this.storage = storage; this.mapper = mapper;
     }
@@ -45,19 +47,22 @@ public class ExportWorker {
 
     void run(Job job) {
         Export export = null;
+        UUID deliveryId = null;
         try {
             if (!"PDF_EXPORT".equals(job.getType())) {
                 jobs.markFailedPermanently(job.getId(), "Unknown job type " + job.getType());
                 return;
             }
-            UUID exportId = UUID.fromString(mapper.readTree(job.getPayload()).get("exportId").asText());
+            var payload = mapper.readTree(job.getPayload());
+            UUID exportId = UUID.fromString(payload.get("exportId").asText());
+            if (payload.hasNonNull("deliveryId")) deliveryId = UUID.fromString(payload.get("deliveryId").asText());
             export = exports.findById(exportId).orElse(null);
             if (export == null) { jobs.markFailedPermanently(job.getId(), "Export record missing"); return; }
             export.setStatus("RUNNING");
             export = exports.save(export);
 
             ReportSpecification spec = reports.getReportUnscoped(export.getReportVersionId().toString());
-            if (spec == null) { fail(job, export, "The report no longer exists.", false); return; }
+            if (spec == null) { fail(job, export, deliveryId, "The report no longer exists.", false); return; }
 
             Path html = Files.createTempFile("sheet-report-", ".html");
             try {
@@ -70,21 +75,23 @@ public class ExportWorker {
                 export.setErrorMessage(null);
                 exports.save(export);
                 jobs.markComplete(job.getId());
+                if (deliveryId != null) deliveries.deliver(deliveryId, storage.resolve(key));
             } finally {
                 Files.deleteIfExists(html);
             }
         } catch (PdfRenderService.RenderException e) {
-            fail(job, export, e.getMessage(), e.isRetryable());
+            fail(job, export, deliveryId, e.getMessage(), e.isRetryable());
         } catch (Exception e) {
             log.error("Export job {} failed unexpectedly", job.getId(), e);
-            fail(job, export, "Unexpected error while generating the PDF.", true);
+            fail(job, export, deliveryId, "Unexpected error while generating the PDF.", true);
         }
     }
 
-    private void fail(Job job, Export export, String message, boolean retryable) {
+    private void fail(Job job, Export export, UUID deliveryId, String message, boolean retryable) {
         Job updated = retryable ? jobs.markFailed(job.getId(), message) : jobs.markFailedPermanently(job.getId(), message);
-        if (export == null) return;
         boolean willRetry = Job.STATUS_PENDING.equals(updated.getStatus());
+        if (deliveryId != null && !willRetry) deliveries.failed(deliveryId, message);
+        if (export == null) return;
         export.setStatus(willRetry ? "PENDING" : "FAILED");
         export.setErrorMessage(willRetry ? "Attempt " + job.getAttempts() + " failed, retrying: " + message : message);
         exports.save(export);

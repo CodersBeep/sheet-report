@@ -3,10 +3,53 @@
     <div><h2>Your report is ready</h2><p class="muted">This is how the PDF will look. Every number is calculated from your data.</p></div>
     <div class="bar-actions">
       <a routerLink="/builder" class="btn">Edit report</a>
+      @if (reportId()) {
+        @if (!recurring()) { <button type="button" class="btn" (click)="openPanel('monthly')" [attr.aria-expanded]="panel() === 'monthly'">Make it monthly</button> }
+        <button type="button" class="btn" (click)="openPanel('send')" [attr.aria-expanded]="panel() === 'send'">Send to client</button>
+      }
       <button type="button" class="btn primary" [disabled]="downloading()" (click)="downloadPdf()">{{ downloading() ? (progress() || 'Generating PDF…') : 'Download PDF' }}</button>
     </div>
   </header>
   @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+  @if (recurring(); as r) {
+    <p class="notice" role="status">Part of the monthly report <a [routerLink]="['/recurring', r.id]">{{ r.name }}</a>.
+      @if (lastDelivery(); as d) { {{ deliveryText(d) }} }</p>
+  } @else if (lastDelivery(); as d) { <p class="notice" role="status">{{ deliveryText(d) }}</p> }
+
+  @if (panel() === 'monthly') {
+    <form class="card panel" (ngSubmit)="makeMonthly()">
+      <strong class="panel-title">Make it monthly</strong>
+      <p class="muted">Save this report's setup. Next month, upload the new file and the same report is rebuilt, ready to send.</p>
+      <label class="field">Name <input name="mname" [(ngModel)]="monthlyName" maxlength="255" required /></label>
+      <label class="field">Send to <span class="hint">Your client's email addresses, separated by commas (optional).</span>
+        <input name="mrecipients" [(ngModel)]="monthlyRecipients" placeholder="ap@client.com, cfo@client.com" />
+      </label>
+      <label class="field">Remind me to upload the new file
+        <select name="mreminder" [(ngModel)]="monthlyReminder">
+          <option [ngValue]="null">No reminder</option>
+          @for (d of reminderDays; track d) { <option [ngValue]="d">On the {{ ordinal(d) }} of each month</option> }
+        </select>
+      </label>
+      <div class="panel-actions">
+        <button type="submit" class="btn primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save as monthly report' }}</button>
+        <button type="button" class="btn ghost" (click)="panel.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
+  @if (panel() === 'send') {
+    <form class="card panel" (ngSubmit)="send()">
+      <strong class="panel-title">Send to client</strong>
+      <p class="muted">The PDF is emailed to each address. Replies come to you.</p>
+      <label class="field">To <input name="to" [(ngModel)]="sendTo" placeholder="ap@client.com, cfo@client.com" required /></label>
+      <label class="field">Message <span class="hint">Optional, shown above the attachment note.</span>
+        <textarea name="message" rows="3" [(ngModel)]="sendMessage" maxlength="2000" placeholder="Hi, here is this month's report."></textarea>
+      </label>
+      <div class="panel-actions">
+        <button type="submit" class="btn primary" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send report' }}</button>
+        <button type="button" class="btn ghost" (click)="panel.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
 
   <article class="paper" [style.--accent]="accent()" aria-label="Report preview">
     <header class="rep-head">

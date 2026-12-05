@@ -17,5 +17,7 @@ export const routes: Routes = [
   { path: 'preview', canActivate: [authGuard], loadComponent: () => import('./features/report-preview/report-preview.component').then(m => m.ReportPreviewComponent) },
   { path: 'branding', canActivate: [authGuard], loadComponent: () => import('./features/branding/branding.component').then(m => m.BrandingComponent) },
   { path: 'templates', canActivate: [authGuard], loadComponent: () => import('./features/templates/templates.component').then(m => m.TemplatesComponent) },
+  { path: 'recurring', canActivate: [authGuard], loadComponent: () => import('./features/recurring/recurring-list.component').then(m => m.RecurringListComponent) },
+  { path: 'recurring/:id', canActivate: [authGuard], loadComponent: () => import('./features/recurring/recurring-detail.component').then(m => m.RecurringDetailComponent) },
   { path: '**', redirectTo: '' }
 ];

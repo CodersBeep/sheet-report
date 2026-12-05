@@ -32,6 +32,7 @@
             @if (menuOpen()) {
               <div class="panel" role="menu">
                 <div class="who"><strong>{{ auth.session()?.name }}</strong><small>{{ auth.session()?.email }}</small></div>
+                <a role="menuitem" routerLink="/recurring" (click)="menuOpen.set(false)">Monthly reports</a>
                 <a role="menuitem" routerLink="/templates" (click)="menuOpen.set(false)">Templates &amp; history</a>
                 <a role="menuitem" routerLink="/branding" (click)="menuOpen.set(false)">Branding</a>
                 <a role="menuitem" routerLink="/billing" (click)="menuOpen.set(false)">Plan &amp; billing</a>

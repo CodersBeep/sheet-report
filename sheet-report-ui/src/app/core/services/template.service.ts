@@ -17,7 +17,12 @@ export class TemplateService {
   list(): Observable<SavedTemplate[]> { return this.http.get<SavedTemplate[]>(this.url); }
   save(name: string, sections: ReportSection[]): Observable<SavedTemplate> {
     // Computed values are stripped: a template is a layout, not a snapshot of one dataset's numbers.
-    const layout = { sections: sections.map(({ type, title, dataPoints, chartType, revenueColumn, costColumn, aggregation }) => ({ type, title, dataPoints, chartType, revenueColumn, costColumn, aggregation })) };
+    const layout = {
+      sections: sections.map(({ type, title, dataPoints, chartType, revenueColumn, costColumn, aggregation, compare, groupBy, measures, topN, text }) =>
+        ({ type, title, dataPoints, chartType, revenueColumn, costColumn, aggregation, compare, groupBy, measures, topN,
+           // Notes are the user's own words; a summary is recomputed from the data.
+           text: type === 'notes' ? text : undefined }))
+    };
     return this.http.post<SavedTemplate>(this.url, { name, layout });
   }
   remove(id: string): Observable<void> { return this.http.delete<void>(`${this.url}/${id}`); }
