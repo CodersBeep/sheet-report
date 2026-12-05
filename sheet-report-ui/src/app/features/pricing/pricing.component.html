@@ -1,0 +1,25 @@
+<div class="plans" role="list">
+  @for (p of plans(); track p.id) {
+    <article class="plan" role="listitem" [class.featured]="p.id === highlight" [class.current]="currentPlan() === p.id">
+      @if (p.id === highlight && currentPlan() !== p.id) { <span class="flag">Most popular</span> }
+      @if (currentPlan() === p.id) { <span class="flag current-flag">Your plan</span> }
+      <h3>{{ p.label }}</h3>
+      <p class="price">
+        <span class="amount">{{ p.priceCentsPerMonth / 100 | currency:'USD':'symbol':'1.0-0' }}</span>
+        <span class="per">{{ p.priceCentsPerMonth === 0 ? 'free forever' : 'per month' }}</span>
+      </p>
+      <p class="quota"><strong>{{ p.reportsPerMonth }}</strong> reports per month</p>
+      <ul>@for (perk of perks(p.id); track perk) { <li>{{ perk }}</li> }</ul>
+      <button type="button" class="btn" [class.primary]="p.id === highlight" [disabled]="busy() !== null || currentPlan() === p.id" (click)="choose(p)">
+        @if (currentPlan() === p.id) { Current plan }
+        @else if (busy() === p.id) { Opening checkout… }
+        @else if (p.id === 'FREE') { {{ auth.signedIn() ? 'Use Free' : 'Start free' }} }
+        @else { {{ auth.signedIn() ? 'Upgrade to ' + p.label : 'Get ' + p.label }} }
+      </button>
+    </article>
+  }
+  @if (!plans().length && !loadFailed()) { <p class="muted">Loading plans…</p> }
+  @if (loadFailed()) { <p class="muted">Pricing could not be loaded. Please refresh.</p> }
+</div>
+@if (message()) { <p class="alert" role="alert">{{ message() }}</p> }
+<p class="fine">Prices in US dollars. Cancel any time. @if (!billingEnabled()) { Paid plans open soon. }</p>

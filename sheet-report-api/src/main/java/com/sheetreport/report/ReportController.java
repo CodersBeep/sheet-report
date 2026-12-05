@@ -13,9 +13,11 @@ public class ReportController {
     private final ReportComposer composer;
     private final com.sheetreport.branding.BrandingService branding;
     private final com.sheetreport.auth.CurrentWorkspace workspace;
+    private final com.sheetreport.billing.PlanService plans;
 
     public ReportController(ReportService reportService, ReportComposer composer, com.sheetreport.branding.BrandingService branding,
-                            com.sheetreport.auth.CurrentWorkspace workspace) {
+                            com.sheetreport.auth.CurrentWorkspace workspace, com.sheetreport.billing.PlanService plans) {
+        this.plans = plans;
         this.reportService = reportService;
         this.branding = branding;
         this.workspace = workspace;
@@ -31,13 +33,16 @@ public class ReportController {
                 .rows(request.rows() == null ? java.util.List.of() : request.rows()).build();
         var composed = composer.compose(request.spec(), table);
         java.util.UUID ws = workspace.id();
+        plans.requireQuota(ws);
         composed.setBranding(branding.getBranding(ws.toString()));
         return reportService.createReport(ws, composed);
     }
 
     @PostMapping
     public String createReport(@RequestBody ReportSpecification spec) {
-        return reportService.createReport(workspace.id(), spec);
+        java.util.UUID ws = workspace.id();
+        plans.requireQuota(ws);
+        return reportService.createReport(ws, spec);
     }
 
     @GetMapping

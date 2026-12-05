@@ -31,3 +31,5 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   input:not([type=color]), select { padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 400; } }
 .alert { padding: .7rem 1rem; border-radius: 8px; background: var(--danger-soft); color: var(--danger); margin-bottom: 1rem; }
 .empty { text-align: center; color: var(--text-2); padding: 2rem 1rem; }
+
+a.btn { text-decoration: none; }

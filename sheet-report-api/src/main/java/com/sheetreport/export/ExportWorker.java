@@ -28,9 +28,12 @@ public class ExportWorker {
     private final PdfRenderService renderer;
     private final ExportStorage storage;
     private final ObjectMapper mapper;
+    private final com.sheetreport.billing.PlanService plans;
 
     public ExportWorker(JobService jobs, ExportRepository exports, ReportService reports,
-                        PdfRenderService renderer, ExportStorage storage, ObjectMapper mapper) {
+                        PdfRenderService renderer, ExportStorage storage, ObjectMapper mapper,
+                        com.sheetreport.billing.PlanService plans) {
+        this.plans = plans;
         this.jobs = jobs; this.exports = exports; this.reports = reports;
         this.renderer = renderer; this.storage = storage; this.mapper = mapper;
     }
@@ -58,7 +61,8 @@ public class ExportWorker {
 
             Path html = Files.createTempFile("sheet-report-", ".html");
             try {
-                Files.writeString(html, reports.toHtml(spec));
+                boolean mark = reports.workspaceOf(export.getReportVersionId().toString()).map(plans::watermarked).orElse(true);
+                Files.writeString(html, reports.toHtml(spec, mark));
                 String key = export.getId() + ".pdf";
                 renderer.renderToPdf(html, storage.resolve(key));
                 export.setStorageKey(key);

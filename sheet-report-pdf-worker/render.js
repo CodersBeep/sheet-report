@@ -29,7 +29,7 @@ async function launch() {
     await page.route('**/*', route => (/^(https?|ftp):/i.test(route.request().url()) ? route.abort() : route.continue()));
     await page.setContent(fs.readFileSync(input, 'utf8'), { waitUntil: 'load', timeout: 30000 });
     await page.evaluate(() => document.fonts.ready);
-    await page.pdf({ path: output, format: 'A4', printBackground: true, margin: { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' } });
+    await page.pdf({ path: output, format: 'Letter', printBackground: true, margin: { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' } });
     console.log('rendered', output);
   } catch (e) {
     console.error('Render failed: ' + (e && e.message ? e.message : e));

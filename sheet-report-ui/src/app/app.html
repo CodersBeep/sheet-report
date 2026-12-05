@@ -8,6 +8,13 @@
         </svg>
         <span>SheetReport</span>
       </a>
+      @if (!auth.signedIn()) {
+      <nav class="public" aria-label="Site">
+        <a routerLink="/" fragment="pricing">Pricing</a>
+        <a routerLink="/login">Sign in</a>
+        <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="btn primary sm">Start free</a>
+      </nav>
+      }
       @if (auth.signedIn()) {
       <nav class="steps" aria-label="Report workflow">
         @for (step of steps; track step.path; let i = $index) {
@@ -17,8 +24,13 @@
       <nav class="extras" aria-label="Settings">
         <a routerLink="/branding" routerLinkActive="active">Branding</a>
         <a routerLink="/templates" routerLinkActive="active">Templates &amp; history</a>
+        <a routerLink="/billing" routerLinkActive="active">Billing</a>
       </nav>
       <div class="account">
+        @if (billing.usage(); as u) {
+          <a routerLink="/billing" class="usage" [class.low]="u.used >= u.limit" [title]="u.planLabel + ' plan'">{{ u.used }} / {{ u.limit }} reports</a>
+          @if (u.plan === 'FREE') { <a routerLink="/billing" class="btn primary sm">Upgrade</a> }
+        }
         <span class="who" [title]="auth.session()?.email">{{ auth.session()?.name || auth.session()?.email }}</span>
         <button type="button" class="btn sm ghost" (click)="auth.logout()">Sign out</button>
       </div>

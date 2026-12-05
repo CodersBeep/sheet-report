@@ -1,0 +1,24 @@
+<div class="page">
+  <header class="page-head"><h2>Plan &amp; billing</h2><p>See what you've used this month and change your plan.</p></header>
+
+  @if (banner() === 'success') { <p class="notice" role="status">Thanks! Your payment went through. Your new plan will show here in a few seconds.</p> }
+  @if (banner() === 'cancelled') { <p class="notice" role="status">Checkout was cancelled. You have not been charged.</p> }
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
+  @if (usage(); as u) {
+    <section class="card current">
+      <div class="row">
+        <div><small>Current plan</small><h3>{{ u.planLabel }}</h3></div>
+        @if (paid()) { <button type="button" class="btn" [disabled]="opening()" (click)="manage()">{{ opening() ? 'Opening…' : 'Manage subscription' }}</button> }
+      </div>
+      <div class="meter" role="progressbar" [attr.aria-valuenow]="u.used" aria-valuemin="0" [attr.aria-valuemax]="u.limit" aria-label="Reports used this month">
+        <span [style.width.%]="percent()" [class.full]="percent() >= 100"></span>
+      </div>
+      <p class="meter-text"><strong>{{ u.used }}</strong> of {{ u.limit }} reports used this month. Resets {{ u.resetsOn | date:'MMM d' }}.</p>
+      @if (u.watermark) { <p class="hint">Free-plan PDFs include a small "Made with SheetReport" footer.</p> }
+    </section>
+  } @else { <p class="muted">Loading…</p> }
+
+  <h3 class="change">Change plan</h3>
+  <app-pricing />
+</div>

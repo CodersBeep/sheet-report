@@ -72,6 +72,9 @@ describe('App', () => {
     expect(page.querySelector('.mapping-table tbody tr')?.textContent).toContain('Revenue');
     expect(page.querySelector('.data-preview tbody tr')?.textContent).toContain('10');
     expect(page.querySelector('button[aria-label="Toggle measure"]')?.classList.contains('active')).toBe(true);
+    // The header's "reports used" chip fetches usage whenever someone is signed in.
+    http.match(r => r.url.endsWith('/billing/usage')).forEach(r =>
+      r.flush({ plan: 'FREE', planLabel: 'Free', used: 0, limit: 3, watermark: true, resetsOn: '2027-01-01' }));
     http.verify();
 
     page.querySelector<HTMLButtonElement>('.mapping-footer .btn-secondary')!.click();

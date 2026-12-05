@@ -1,8 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, publicOnlyGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'upload', pathMatch: 'full' },
+  { path: '', pathMatch: 'full', canActivate: [publicOnlyGuard], loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent) },
+  { path: 'pricing', redirectTo: '' },
+  { path: 'terms', data: { kind: 'terms' }, loadComponent: () => import('./features/legal/legal.component').then(m => m.LegalComponent) },
+  { path: 'privacy', data: { kind: 'privacy' }, loadComponent: () => import('./features/legal/legal.component').then(m => m.LegalComponent) },
+  { path: 'billing', canActivate: [authGuard], loadComponent: () => import('./features/billing/billing.component').then(m => m.BillingComponent) },
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
   { path: 'upload', canActivate: [authGuard], loadComponent: () => import('./features/data-upload/data-upload.component').then(m => m.DataUploadComponent) },
   { path: 'mapping', canActivate: [authGuard], loadComponent: () => import('./features/data-mapping/data-mapping.component').then(m => m.DataMappingComponent) },
@@ -10,5 +14,5 @@ export const routes: Routes = [
   { path: 'preview', canActivate: [authGuard], loadComponent: () => import('./features/report-preview/report-preview.component').then(m => m.ReportPreviewComponent) },
   { path: 'branding', canActivate: [authGuard], loadComponent: () => import('./features/branding/branding.component').then(m => m.BrandingComponent) },
   { path: 'templates', canActivate: [authGuard], loadComponent: () => import('./features/templates/templates.component').then(m => m.TemplatesComponent) },
-  { path: '**', redirectTo: 'upload' }
+  { path: '**', redirectTo: '' }
 ];

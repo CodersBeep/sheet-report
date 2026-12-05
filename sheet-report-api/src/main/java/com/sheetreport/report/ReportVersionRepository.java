@@ -5,5 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ReportVersionRepository extends JpaRepository<ReportVersionEntity, UUID> {
+    long countByWorkspaceIdAndCreatedAtGreaterThanEqual(UUID workspaceId, java.time.OffsetDateTime since);
+
     List<ReportVersionEntity> findTop50ByWorkspaceIdOrderByCreatedAtDesc(UUID workspaceId);
 }

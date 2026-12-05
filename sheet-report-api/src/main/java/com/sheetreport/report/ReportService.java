@@ -85,12 +85,15 @@ public class ReportService {
     private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile("#[0-9a-fA-F]{6}");
     private static final java.util.regex.Pattern FONT = java.util.regex.Pattern.compile("[A-Za-z0-9 ,'\\-]{1,80}");
 
-    public String toHtml(ReportSpecification spec) {
+    public String toHtml(ReportSpecification spec) { return toHtml(spec, false); }
+
+    /** @param watermark adds a "Made with SheetReport" footer (free plan). */
+    public String toHtml(ReportSpecification spec, boolean watermark) {
         // Branding values are user-supplied and land inside <style>, so only strictly validated values are used.
         var brand = spec.getBranding();
         String accent = brand != null && brand.getPrimaryColor() != null && HEX.matcher(brand.getPrimaryColor()).matches() ? brand.getPrimaryColor() : "#344c76";
         String font = brand != null && brand.getFontFamily() != null && FONT.matcher(brand.getFontFamily()).matches() ? brand.getFontFamily() : "Arial, sans-serif";
-        StringBuilder html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><style>body{font-family:" + font + ";margin:0;color:#172033}h1{border-bottom:2px solid " + accent + ";padding-bottom:16px}h2{font-size:16px;margin:0 0 12px}section{margin:20px 0;padding:16px;border:1px solid #d9e0ec;border-radius:8px}p{white-space:pre-wrap}.warn{color:#8a5a00;font-size:12px;margin:6px 0 0}.kpis{display:flex;gap:16px;flex-wrap:wrap}.kpi{padding:12px 16px;background:#f3f6fb;border-radius:6px}.kpi small{display:block;color:#5b6678}.kpi b{font-size:22px}section{break-inside:avoid}</style></head><body>");
+        StringBuilder html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><style>body{font-family:" + font + ";margin:0;color:#172033}h1{border-bottom:2px solid " + accent + ";padding-bottom:16px}h2{font-size:16px;margin:0 0 12px}section{margin:20px 0;padding:16px;border:1px solid #d9e0ec;border-radius:8px}p{white-space:pre-wrap}.mark{text-align:center;color:#8a93a3;font-size:11px;margin-top:24px}.warn{color:#8a5a00;font-size:12px;margin:6px 0 0}.kpis{display:flex;gap:16px;flex-wrap:wrap}.kpi{padding:12px 16px;background:#f3f6fb;border-radius:6px}.kpi small{display:block;color:#5b6678}.kpi b{font-size:22px}section{break-inside:avoid}</style></head><body>");
         html.append("<h1>").append(escape(spec.getTitle())).append("</h1>");
         if (spec.getSections() != null) {
             for (ReportSpecification.Section section : spec.getSections()) {
@@ -114,11 +117,12 @@ public class ReportService {
                 html.append("</section>");
             }
         }
+        if (watermark) html.append("<p class=\"mark\">Made with SheetReport &middot; Upgrade to remove this footer</p>");
         return html.append("</body></html>").toString();
     }
 
     static String formatNumber(java.math.BigDecimal v) {
-        return v == null ? "" : new java.text.DecimalFormat("#,##0.##").format(v);
+        return v == null ? "" : new java.text.DecimalFormat("#,##0.##", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.US)).format(v);
     }
 
     private static final String[] COLORS = {"#257de0", "#f47230", "#00b894"};

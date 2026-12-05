@@ -42,6 +42,16 @@ PDFs are rendered with an installed Google Chrome (or Microsoft Edge). If neithe
 
 Upload a file, confirm what each column means, choose which columns are revenue and cost, build a report, preview it, and export a PDF. Every number is calculated from your data; skipped or odd cells are listed as warnings on the report. Layouts can be saved as templates, and past reports reopened from Templates & history.
 
+## Plans and billing
+
+Plans (Free 3 reports a month, Pro $9 for 50, Business $29 for 250) are defined in `sheet-report-api/.../billing/Plan.java` and enforced on the server; the pricing page reads them from the API. Free-plan PDFs carry a "Made with SheetReport" footer. PDFs are US Letter size with US number formatting.
+
+Payments use Stripe Checkout, and the app runs without Stripe: Upgrade then says paid plans are not open yet. To turn billing on:
+
+1. In Stripe, create two recurring monthly prices (Pro $9, Business $29) and note their price IDs.
+2. Add a webhook endpoint at `https://<your-api>/api/billing/webhook` for `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted`.
+3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS`, and `APP_PUBLIC_URL` (the web app's address). Start with Stripe's test keys.
+
 ## Limits
 
 Uploads: `.csv`, `.xlsx`, `.xls`, up to 10 MB, 10,000 data rows and 100 columns. Larger files are rejected rather than truncated. Password-protected and macro-enabled workbooks are rejected. Only the first sheet is read.
@@ -56,7 +66,7 @@ Sign-in uses email and password with short-lived (12 hour) tokens. Every request
 
 ## Not built yet
 
-Billing and usage limits, S3-compatible storage for generated PDFs (they are written to `sheet-report-api/data/exports`), OAuth/OIDC sign-in, password reset and email verification, team members per workspace, and deployment configuration.
+S3-compatible storage for generated PDFs (they are written to `sheet-report-api/data/exports`), OAuth/OIDC sign-in, password reset and email verification, team members per workspace, and deployment configuration.
 
 ## Tests
 

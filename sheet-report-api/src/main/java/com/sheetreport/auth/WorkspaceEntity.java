@@ -18,6 +18,12 @@ public class WorkspaceEntity {
     private UUID ownerId;
     @Column(nullable = false)
     private String name;
+    @Column(nullable = false)
+    private String plan = "FREE";
+    @Column(name = "stripe_customer_id")
+    private String stripeCustomerId;
+    @Column(name = "stripe_subscription_id")
+    private String stripeSubscriptionId;
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
     @Column(name = "updated_at", nullable = false)

@@ -14,3 +14,6 @@ a { text-decoration: none; }
 @media (max-width: 900px) { .steps { order: 3; width: 100%; justify-content: flex-start; overflow-x: auto; } .extras { margin-left: auto; } }
 
 .account { display: flex; align-items: center; gap: .5rem; .who { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: .85rem; } }
+
+.public { margin-left: auto; display: flex; align-items: center; gap: 1rem; a:not(.btn) { color: var(--text-2); font-weight: 500; font-size: .9rem; &:hover { color: var(--text); } } }
+.usage { font-size: .8rem; color: var(--text-2); padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 999px; &.low { color: #b91c1c; border-color: #b91c1c; } &:hover { background: var(--surface-2); } }

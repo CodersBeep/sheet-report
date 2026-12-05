@@ -103,7 +103,7 @@
         <button type="button" class="btn" [disabled]="!templateName().trim() || savingTemplate()" (click)="saveTemplate()">Save template</button>
       </div>
     }
-    @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+    @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }} @if (overLimit()) { <a routerLink="/billing">See plans</a> }</p> }
     <div class="footer">
       <a routerLink="/mapping" class="btn">← Back</a>
       <button type="button" class="btn primary" [disabled]="isSaving() || !spec().sections.length" (click)="saveAndPreview()">

@@ -136,6 +136,17 @@ export class DataUploadComponent {
     });
   }
 
+  /** One-click demo so new users reach a finished report without needing a file handy. */
+  useSampleData(): void {
+    const csv = [
+      'Month,Revenue (USD),Expenses (USD)',
+      'Jan,80000,50000', 'Feb,95000,55000', 'Mar,120000,65000',
+      'Apr,150000,75000', 'May,180000,90000', 'Jun,220000,110000'
+    ].join('\n');
+    this.handleSelectedFile(new File([csv], 'sample-monthly-sales.csv', { type: 'text/csv' }));
+    this.uploadAndAnalyze();
+  }
+
   clearSelection(): void {
     this.selectedFile.set(null);
     this.errorMessage.set(null);

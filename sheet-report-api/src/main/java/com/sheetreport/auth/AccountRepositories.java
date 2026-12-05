@@ -11,7 +11,9 @@ interface UserRepository extends JpaRepository<UserEntity, UUID> {
     boolean existsByEmail(String email);
 }
 
-interface WorkspaceRepository extends JpaRepository<WorkspaceEntity, UUID> { }
+interface WorkspaceRepository extends JpaRepository<WorkspaceEntity, UUID> {
+    Optional<WorkspaceEntity> findByStripeCustomerId(String stripeCustomerId);
+}
 
 interface MembershipRepository extends JpaRepository<MembershipEntity, MembershipEntity.Key> {
     List<MembershipEntity> findByUserId(UUID userId);

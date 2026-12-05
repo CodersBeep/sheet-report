@@ -91,6 +91,10 @@
     }
   </div>
 
+  @if (!selectedFile() && !isLoading()) {
+    <p class="sample-link">No file handy? <button type="button" class="link" (click)="useSampleData()">Try it with sample data</button></p>
+  }
+
   @if (selectedFile() && !isLoading()) {
     <div class="actions">
       <button type="button" class="btn btn-secondary" (click)="clearSelection()">Cancel</button>

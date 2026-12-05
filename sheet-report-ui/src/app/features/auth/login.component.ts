@@ -16,7 +16,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  readonly mode = signal<'login' | 'register'>('login');
+  readonly mode = signal<'login' | 'register'>(this.route.snapshot.queryParamMap.get('mode') === 'register' ? 'register' : 'login');
   readonly busy = signal(false);
   readonly error = signal('');
   email = '';

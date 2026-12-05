@@ -1,4 +1,5 @@
 import { Component, signal, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -61,7 +62,8 @@ export class ReportBuilderComponent {
 
   readonly draggedIndex = signal<number | null>(null);
 
-  readonly currencies = ['', 'INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD'];
+  readonly currencies = ['USD', 'CAD', 'EUR', 'GBP', 'INR', 'AUD', ''];
+  readonly overLimit = signal(false);
   readonly measureNames = this.measureColumns.map(m => m.columnName);
 
   setCurrency(currency: string): void { this.spec.update(s => ({ ...s, currency })); }
@@ -140,7 +142,7 @@ export class ReportBuilderComponent {
   private suggestCurrency(): string {
     const col = this.spec().sections.find(s => s.revenueColumn)?.revenueColumn ?? '';
     const code = /\(([A-Z]{3})\)/.exec(col)?.[1] ?? '';
-    return this.currencies.includes(code) ? code : '';
+    return this.currencies.includes(code) ? code : 'USD'; // US default; a currency named in the header wins
   }
 
   saveAndPreview(): void {
@@ -153,8 +155,13 @@ export class ReportBuilderComponent {
         this.isSaving.set(false);
         void this.router.navigate(['/preview'], { queryParams: { id } });
       },
-      error: () => {
+      error: (e: unknown) => {
         this.isSaving.set(false);
+        if (e instanceof HttpErrorResponse && e.status === 402) {
+          this.overLimit.set(true);
+          this.errorMessage.set('You have used all of this month\'s reports on your plan.');
+          return;
+        }
         this.errorMessage.set('Could not save the report. Check the backend connection and try again.');
       }
     });

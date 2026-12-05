@@ -28,3 +28,10 @@ app:
   upload:
     max-rows: 10000
     max-columns: 100
+  billing:
+    # Stripe is optional: without these the app runs and Upgrade shows "billing is not set up yet".
+    stripe-secret-key: ${STRIPE_SECRET_KEY:}
+    stripe-webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    price-pro: ${STRIPE_PRICE_PRO:}
+    price-business: ${STRIPE_PRICE_BUSINESS:}
+    return-url: ${APP_PUBLIC_URL:http://localhost:4200}

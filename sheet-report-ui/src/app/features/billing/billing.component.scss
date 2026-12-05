@@ -1,0 +1,4 @@
+.current { display: flex; flex-direction: column; gap: .75rem; } .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; small { color: var(--text-2); } h3 { margin: .15rem 0 0; font-size: 1.4rem; } }
+.meter { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; span { display: block; height: 100%; background: var(--primary); border-radius: 999px; transition: width .3s; &.full { background: #b91c1c; } } }
+.meter-text { margin: 0; } .hint, .muted { color: var(--text-2); font-size: .85rem; margin: 0; }
+.notice { background: var(--primary-soft); color: var(--primary); padding: .7rem 1rem; border-radius: 8px; } .change { margin: 1.5rem 0 1rem; }

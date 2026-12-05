@@ -1,0 +1,66 @@
+<div class="landing">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Spreadsheet reporting for accountants, consultants and agencies</p>
+      <h1>Turn spreadsheets into client-ready reports in minutes.</h1>
+      <p class="lead">Upload an Excel or CSV file, confirm what each column means, and get verified KPIs, charts and a branded PDF. Every number is calculated from your data.</p>
+      <div class="cta">
+        <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="btn primary lg">Start free, no credit card</a>
+        <a href="#how" class="btn lg">See how it works</a>
+      </div>
+      <p class="reassure">Free plan includes 3 reports a month.</p>
+    </div>
+
+    <figure class="sample" aria-label="Example of a generated report">
+      <figcaption>Sample report</figcaption>
+      <div class="kpis">
+        <div><small>Total revenue</small><b>$845,000</b></div>
+        <div><small>Revenue less expenses</small><b>$400,000</b></div>
+        <div><small>Margin</small><b>47.34%</b></div>
+      </div>
+      <svg viewBox="0 0 320 130" role="img" aria-label="Revenue and expenses rising from January to June">
+        <g stroke="currentColor" stroke-opacity=".12"><line x1="10" y1="20" x2="310" y2="20"/><line x1="10" y1="60" x2="310" y2="60"/><line x1="10" y1="100" x2="310" y2="100"/></g>
+        <polyline fill="none" stroke="var(--series-1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="15,95 70,90 125,78 180,60 235,42 295,18"/>
+        <polyline fill="none" stroke="var(--series-2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="15,104 70,102 125,98 180,94 235,88 295,80"/>
+        <g fill="var(--surface)" stroke-width="2"><circle cx="295" cy="18" r="4" stroke="var(--series-1)"/><circle cx="295" cy="80" r="4" stroke="var(--series-2)"/></g>
+      </svg>
+      <p class="legend"><span class="dot a"></span>Revenue <span class="dot b"></span>Expenses</p>
+    </figure>
+  </section>
+
+  <section id="how" class="band">
+    <h2>From file to report in three steps</h2>
+    <ol class="steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li><span class="num">{{ i + 1 }}</span><h3>{{ s.title }}</h3><p>{{ s.text }}</p></li>
+      }
+    </ol>
+  </section>
+
+  <section class="band alt">
+    <h2>Why people trust their reports</h2>
+    <div class="features">
+      @for (f of features; track f.title) { <article><h3>{{ f.title }}</h3><p>{{ f.text }}</p></article> }
+    </div>
+  </section>
+
+  <section id="pricing" class="band">
+    <h2>Simple pricing</h2>
+    <p class="sub">Start free. Upgrade when you need more reports.</p>
+    <app-pricing />
+  </section>
+
+  <section class="band alt narrow">
+    <h2>Questions</h2>
+    @for (f of faqs; track f.q) {
+      <details><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>
+    }
+  </section>
+
+  <section class="final">
+    <h2>Make your next report in minutes</h2>
+    <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="btn primary lg">Start free</a>
+  </section>
+
+  <app-site-footer />
+</div>

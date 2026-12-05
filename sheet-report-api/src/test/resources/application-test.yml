@@ -25,6 +25,11 @@ spring:
 app:
   export:
     worker-enabled: false
+  billing:
+    stripe-webhook-secret: whsec_test_secret
+    price-pro: price_pro_test
+    price-business: price_business_test
+    return-url: http://app.test
 
 server:
   port: 8080
