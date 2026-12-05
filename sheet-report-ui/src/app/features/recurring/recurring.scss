@@ -7,13 +7,13 @@ h3 { margin: 0 0 .75rem; font-size: 1rem; }
 .empty { text-align: center; padding: 1.5rem .5rem; p { margin: 0 0 .6rem; } .btn { margin-top: .4rem; } }
 .head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 0; padding: 0; list-style: none;
-  li { padding: .15rem .55rem; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: .8rem; font-weight: 600; } }
+  li { padding: .15rem .5rem; border-radius: 3px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .8rem; font-weight: 600; } }
 .form { display: grid; gap: .9rem; }
 .field textarea, .field input, .field select { font: inherit; }
 .hint { font-weight: 400; color: var(--text-2); }
 .actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-.status { font-size: .8rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; white-space: nowrap;
-  &.SENT { background: color-mix(in srgb, #00b894 16%, transparent); color: #00896d; }
+.status { font-size: .78rem; font-weight: 650; padding: .1rem .5rem; border-radius: 3px; white-space: nowrap;
+  &.SENT { background: var(--ok-soft); color: var(--ok); }
   &.PENDING { background: var(--primary-soft); color: var(--primary); }
   &.FAILED { background: var(--danger-soft); color: var(--danger); } }
 .danger-zone { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
@@ -27,3 +27,8 @@ label.btn.disabled { opacity: .55; pointer-events: none; }
   .client { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: .75rem; align-items: center; }
   .add-client { display: flex; gap: .5rem; input { flex: 1; } } }
 .notice p { margin: .2rem 0; }
+.facts { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: .45rem 0 0;
+  div { display: flex; flex-direction: column; } dt { font-size: .75rem; color: var(--text-3); } dd { margin: 0; font-size: .9rem; } }
+.clients-row summary { color: var(--text); font-weight: 600; .marker { margin-left: .6rem; font-weight: 650; } }
+.err { display: block; color: var(--danger); }
+.rows li > div > strong { font-weight: 650; }
