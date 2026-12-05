@@ -35,6 +35,15 @@ public class RecurringReportEntity {
     @Column(name = "recipients_json", nullable = false)
     private String recipientsJson = "[]";
 
+    /** When set, each upload also builds one report per value of this column (one per client). */
+    @Column(name = "split_column")
+    private String splitColumn;
+
+    /** JSON object: client value -> array of email addresses. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "client_recipients_json", nullable = false)
+    private String clientRecipientsJson = "{}";
+
     /** Day of the month (1-28) to remind the owner to upload new data; null for no reminder. */
     @Column(name = "reminder_day")
     private Short reminderDay;

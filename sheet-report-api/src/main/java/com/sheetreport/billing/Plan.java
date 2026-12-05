@@ -20,6 +20,8 @@ public enum Plan {
     public int priceCentsPerMonth() { return priceCentsPerMonth; }
     public int reportsPerMonth() { return reportsPerMonth; }
     public boolean watermark() { return watermark; }
+    /** One upload split into one report per client (the "client roster"). */
+    public boolean clientSplit() { return this == BUSINESS; }
 
     public static Plan fromString(String value) {
         try { return value == null ? FREE : valueOf(value.toUpperCase(java.util.Locale.ROOT)); }

@@ -33,6 +33,15 @@ public class ReportService {
 
     /** @param recurringReportId the recurring report this run belongs to, or null. */
     public String createReport(UUID workspaceId, ReportSpecification spec, UUID recurringReportId) {
+        return createReport(workspaceId, spec, recurringReportId, null, null);
+    }
+
+    /**
+     * @param parentReportId for a client report, the run's overall report; null otherwise
+     * @param clientName for a client report, the split column's value it covers
+     */
+    public String createReport(UUID workspaceId, ReportSpecification spec, UUID recurringReportId,
+                               UUID parentReportId, String clientName) {
         UUID id = UUID.randomUUID();
         if (repository != null) {
             try {
@@ -42,6 +51,8 @@ public class ReportService {
                 entity.setTitle(spec.getTitle() == null || spec.getTitle().isBlank() ? "Untitled report" : spec.getTitle());
                 entity.setContentJson(objectMapper.writeValueAsString(spec));
                 entity.setRecurringReportId(recurringReportId);
+                entity.setParentReportId(parentReportId);
+                entity.setClientName(clientName);
                 repository.save(entity);
             } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
                 throw new IllegalStateException("Could not serialise report", e);
@@ -53,17 +64,33 @@ public class ReportService {
 
     public java.util.List<ReportSummary> listReports(UUID workspaceId) {
         if (repository == null) return java.util.List.of();
-        return repository.findTop50ByWorkspaceIdOrderByCreatedAtDesc(workspaceId).stream()
+        return repository.findTop50ByWorkspaceIdAndParentReportIdIsNullOrderByCreatedAtDesc(workspaceId).stream()
                 .map(e -> new ReportSummary(e.getId().toString(), e.getTitle(), e.getCreatedAt())).toList();
     }
 
     /** The recurring report a saved report belongs to, if any. */
     public java.util.Optional<UUID> recurringIdOf(UUID workspaceId, String id) {
-        if (repository == null) return java.util.Optional.empty();
+        return entity(workspaceId, id).map(ReportVersionEntity::getRecurringReportId);
+    }
+
+    /** For a client report of a split run, the client it covers. */
+    public java.util.Optional<String> clientOf(UUID workspaceId, String id) {
+        return entity(workspaceId, id).map(ReportVersionEntity::getClientName);
+    }
+
+    public record ClientReport(String id, String clientName) { }
+
+    /** The client reports built in the same run as the given overall report, by client name. */
+    public java.util.List<ClientReport> clientReportsOf(UUID workspaceId, UUID parentReportId) {
+        if (repository == null) return java.util.List.of();
+        return repository.findByWorkspaceIdAndParentReportIdOrderByClientNameAsc(workspaceId, parentReportId).stream()
+                .map(e -> new ClientReport(e.getId().toString(), e.getClientName())).toList();
+    }
+
+    private java.util.Optional<ReportVersionEntity> entity(UUID workspaceId, String id) {
+        if (repository == null || id == null) return java.util.Optional.empty();
         try {
-            return repository.findById(UUID.fromString(id))
-                    .filter(e -> e.getWorkspaceId().equals(workspaceId))
-                    .map(ReportVersionEntity::getRecurringReportId);
+            return repository.findById(UUID.fromString(id)).filter(e -> e.getWorkspaceId().equals(workspaceId));
         } catch (IllegalArgumentException e) {
             return java.util.Optional.empty();
         }

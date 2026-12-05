@@ -28,7 +28,7 @@ The landing, pricing and legal pages promise things that are not built yet. Buil
 
 - [ ] "Plain-English summary": check that the new template summary lives up to the wording, or reword the claim.
 - [ ] Pro "advanced templates" perk: define how Pro templates differ from Free, or drop the claim.
-- [ ] Business "client roster": build it or remove it from the Business plan.
+- [x] Business "client roster": built as "one report per client" on monthly reports (split by a column, each client has its own emails, "Send to all clients"). Business plan only; one upload counts as one report. Check the pricing-page wording matches.
 - [ ] Privacy page: put in a real contact address and build the data-deletion process it promises (account and data deletion).
 - [ ] Settings page: profile, password change, workspace name, branding, and account deletion.
 - [ ] Sharing a report (link or email), if it stays on the pricing page.

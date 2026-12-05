@@ -21,7 +21,19 @@ export interface RecurringSummary {
   reminderDay?: number | null;
   lastRunAt?: string;
   runs: number;
+  /** Set when the report asked about is one client's report of a split run. */
+  clientName?: string;
 }
+
+/** One client's report in a split run. */
+export interface ClientRun {
+  reportId: string;
+  name: string;
+  recipients: string[];
+  lastDelivery?: Delivery;
+}
+
+export interface Client { name: string; recipients: string[]; }
 
 export interface RecurringHistoryItem {
   id: string;
@@ -30,6 +42,7 @@ export interface RecurringHistoryItem {
   periodStart?: string;
   periodEnd?: string;
   lastDelivery?: Delivery;
+  clients: ClientRun[];
 }
 
 export interface RecurringDetail {
@@ -40,9 +53,23 @@ export interface RecurringDetail {
   requiredColumns: string[];
   layout: ReportSpecification;
   history: RecurringHistoryItem[];
+  splitColumn?: string | null;
+  clients: Client[];
 }
 
-export interface RecurringSettings { name: string; recipients: string[]; reminderDay: number | null; }
+export interface RecurringSettings {
+  name: string;
+  recipients: string[];
+  reminderDay: number | null;
+  /** '' stops splitting; leave out to keep the current setting. */
+  splitColumn?: string;
+  /** Client name → emails; leave out to keep the current recipients. */
+  clientRecipients?: Record<string, string[]>;
+}
+
+export interface RunResult { reportId: string; clients: number; clientsWithoutRecipients: string[]; notes: string[]; }
+
+export interface ClientSendResult { sent: { clientName: string; reportId: string; delivery: Delivery }[]; skipped: string[]; }
 
 /** Recurring ("monthly") reports: a saved setup rebuilt from each new file and sent to the same people. */
 @Injectable({ providedIn: 'root' })
@@ -60,8 +87,8 @@ export class RecurringService {
     return this.http.put<RecurringDetail>(`${this.url}/${encodeURIComponent(id)}`, s);
   }
   remove(id: string): Observable<void> { return this.http.delete<void>(`${this.url}/${encodeURIComponent(id)}`); }
-  run(id: string, rows: Record<string, unknown>[]): Observable<{ reportId: string }> {
-    return this.http.post<{ reportId: string }>(`${this.url}/${encodeURIComponent(id)}/run`, { rows })
+  run(id: string, rows: Record<string, unknown>[]): Observable<RunResult> {
+    return this.http.post<RunResult>(`${this.url}/${encodeURIComponent(id)}/run`, { rows })
       .pipe(tap(() => this.billing.refreshUsage()));
   }
 
@@ -71,6 +98,10 @@ export class RecurringService {
   }
   send(reportId: string, recipients: string[] | null, message: string): Observable<Delivery> {
     return this.http.post<Delivery>(`${API_URL}/reports/${encodeURIComponent(reportId)}/send`, { recipients, message });
+  }
+  /** Sends each client report of a split run to its client's recipients. */
+  sendToClients(reportId: string, message: string): Observable<ClientSendResult> {
+    return this.http.post<ClientSendResult>(`${API_URL}/reports/${encodeURIComponent(reportId)}/send-clients`, { message });
   }
   deliveries(reportId: string): Observable<Delivery[]> {
     return this.http.get<Delivery[]>(`${API_URL}/reports/${encodeURIComponent(reportId)}/deliveries`);

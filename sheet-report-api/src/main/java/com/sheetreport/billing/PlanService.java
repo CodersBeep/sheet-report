@@ -27,7 +27,7 @@ public class PlanService {
     public Usage usage(UUID workspaceId) {
         Plan plan = accounts.planOf(workspaceId);
         OffsetDateTime start = monthStart();
-        int used = (int) reports.countByWorkspaceIdAndCreatedAtGreaterThanEqual(workspaceId, start);
+        int used = (int) reports.countByWorkspaceIdAndParentReportIdIsNullAndCreatedAtGreaterThanEqual(workspaceId, start);
         return new Usage(plan.name(), plan.label(), used, plan.reportsPerMonth(), plan.watermark(),
                 start.plusMonths(1).toLocalDate().toString());
     }
@@ -38,6 +38,15 @@ public class PlanService {
         if (u.used() >= u.limit()) {
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
                     "You've used all " + u.limit() + " reports on the " + u.planLabel() + " plan this month. Upgrade to create more.");
+        }
+    }
+
+    /** Throws 402 unless the plan includes one report per client. */
+    public void requireClientSplit(UUID workspaceId) {
+        Plan plan = accounts.planOf(workspaceId);
+        if (!plan.clientSplit()) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    "One report per client is part of the Business plan. Upgrade to split a file by client.");
         }
     }
 
