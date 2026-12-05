@@ -146,11 +146,7 @@ public class ReportComposer {
         if (metrics.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
         for (MetricResult m : metrics) {
-            sb.append(m.getName()).append(": ");
-            if (m.getValue() == null) sb.append("n/a");
-            else sb.append(m.getValue().stripTrailingZeros().toPlainString());
-            if (m.getUnit() != null && !m.getUnit().isEmpty() && m.getValue() != null) sb.append(' ').append(m.getUnit());
-            sb.append('\n');
+            sb.append(m.getName()).append(": ").append(MetricFormat.format(m.getValue(), m.getUnit())).append('\n');
         }
         return sb.toString().trim();
     }

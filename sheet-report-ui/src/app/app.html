@@ -1,41 +1,61 @@
+<a class="skip" href="#main">Skip to content</a>
 <div class="app-shell">
   <header class="app-header">
     <div class="header-content">
-      <a routerLink="/" class="logo" aria-label="SheetReport Home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="26" height="26" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-        </svg>
+      <a routerLink="/" class="logo" aria-label="SheetReport home">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 21.5V15m5.5 6.5V10.5M20 21.5v-4m3-3.5-3-3-5.5 5.5L9 12" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>SheetReport</span>
       </a>
-      @if (!auth.signedIn()) {
-      <nav class="public" aria-label="Site">
-        <a routerLink="/" fragment="pricing">Pricing</a>
-        <a routerLink="/login">Sign in</a>
-        <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="btn primary sm">Start free</a>
-      </nav>
-      }
+
       @if (auth.signedIn()) {
-      <nav class="steps" aria-label="Report workflow">
-        @for (step of steps; track step.path; let i = $index) {
-          <a [routerLink]="step.path" routerLinkActive="active"><span class="num">{{ i + 1 }}</span>{{ step.label }}</a>
-        }
-      </nav>
-      <nav class="extras" aria-label="Settings">
-        <a routerLink="/branding" routerLinkActive="active">Branding</a>
-        <a routerLink="/templates" routerLinkActive="active">Templates &amp; history</a>
-        <a routerLink="/billing" routerLinkActive="active">Billing</a>
-      </nav>
-      <div class="account">
-        @if (billing.usage(); as u) {
-          <a routerLink="/billing" class="usage" [class.low]="u.used >= u.limit" [title]="u.planLabel + ' plan'">{{ u.used }} / {{ u.limit }} reports</a>
-          @if (u.plan === 'FREE') { <a routerLink="/billing" class="btn primary sm">Upgrade</a> }
-        }
-        <span class="who" [title]="auth.session()?.email">{{ auth.session()?.name || auth.session()?.email }}</span>
-        <button type="button" class="btn sm ghost" (click)="auth.logout()">Sign out</button>
-      </div>
+        <nav class="steps" aria-label="Report workflow">
+          @for (s of steps(); track s.path; let i = $index) {
+            @if (s.locked) {
+              <span class="step locked" aria-disabled="true" [title]="s.hint"><span class="num">{{ i + 1 }}</span>{{ s.label }}</span>
+            } @else {
+              <a class="step" [class.done]="s.done" [routerLink]="s.path" [queryParams]="s.query" routerLinkActive="active">
+                <span class="num">@if (s.done) { <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 6.3 5 8.8l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> } @else { {{ i + 1 }} }</span>{{ s.label }}
+              </a>
+            }
+          }
+        </nav>
+
+        <div class="right">
+          @if (billing.usage(); as u) {
+            <a routerLink="/billing" class="usage" [class.low]="u.used >= u.limit" [title]="u.planLabel + ' plan: reports used this month'">
+              <span class="usage-bar"><i [style.width.%]="u.limit ? (u.used / u.limit) * 100 : 0"></i></span>{{ u.used }}/{{ u.limit }}
+            </a>
+            @if (u.plan === 'FREE') { <a routerLink="/billing" class="btn primary sm">Upgrade</a> }
+          }
+          <div class="account-menu">
+            <button type="button" class="avatar" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" aria-haspopup="menu" aria-label="Account menu">{{ initial() }}</button>
+            @if (menuOpen()) {
+              <div class="panel" role="menu">
+                <div class="who"><strong>{{ auth.session()?.name }}</strong><small>{{ auth.session()?.email }}</small></div>
+                <a role="menuitem" routerLink="/templates" (click)="menuOpen.set(false)">Templates &amp; history</a>
+                <a role="menuitem" routerLink="/branding" (click)="menuOpen.set(false)">Branding</a>
+                <a role="menuitem" routerLink="/billing" (click)="menuOpen.set(false)">Plan &amp; billing</a>
+                <div class="theme" role="group" aria-label="Theme">
+                  @for (t of themes; track t.id) {
+                    <button type="button" [class.on]="theme.choice() === t.id" [attr.aria-pressed]="theme.choice() === t.id" (click)="theme.set(t.id)">{{ t.label }}</button>
+                  }
+                </div>
+                <button type="button" role="menuitem" class="out" (click)="signOut()">Sign out</button>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <nav class="public" aria-label="Site">
+          <a routerLink="/" fragment="pricing">Pricing</a>
+          <button type="button" class="btn ghost sm" (click)="cycleTheme()" [attr.aria-label]="'Theme: ' + theme.choice() + '. Click to change'">
+            {{ theme.choice() === 'dark' ? 'Dark' : theme.choice() === 'light' ? 'Light' : 'Auto' }}
+          </button>
+          <a routerLink="/login">Sign in</a>
+          <a routerLink="/login" [queryParams]="{ mode: 'register' }" class="btn primary sm">Start free</a>
+        </nav>
       }
     </div>
   </header>
-  <main class="app-main"><router-outlet /></main>
+  <main id="main" class="app-main"><router-outlet /></main>
 </div>

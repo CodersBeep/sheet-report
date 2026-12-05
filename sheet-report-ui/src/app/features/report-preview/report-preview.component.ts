@@ -1,10 +1,13 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReportService } from '../../core/services/report.service';
 import type { EChartsOption } from 'echarts';
+import { formatMetric } from '../../shared/format';
 import { EchartDirective } from '../../shared/echart.directive';
 import { ReportSection, ReportSpecification } from '../../shared/models/report.models';
+
+const PAPER = { series: ['#257de0', '#f47230', '#00b894'], text: '#55657e', grid: '#e2e8f1' };
 
 @Component({
   selector: 'app-report-preview',
@@ -31,21 +34,29 @@ export class ReportPreviewComponent implements OnInit {
     });
   }
 
+  /** The preview is drawn on a white page like the PDF, so charts use the light palette whatever the app theme is. */
   chartOption(s: ReportSection): EChartsOption {
     const type = s.chartType?.toLowerCase() === 'line' ? 'line' : 'bar';
-    const colors = ['--series-1', '--series-2', '--series-3'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
-    const text = getComputedStyle(document.documentElement).getPropertyValue('--text-2').trim();
     return {
-      color: colors,
-      textStyle: { color: text },
+      color: PAPER.series,
+      textStyle: { color: PAPER.text, fontFamily: 'Manrope Variable, system-ui, sans-serif' },
       grid: { left: 56, right: 16, top: 40, bottom: 28 },
       tooltip: { trigger: 'axis' },
-      legend: {},
-      xAxis: { type: 'category' as const, data: s.labels ?? [] },
-      yAxis: { type: 'value' as const, splitLine: { lineStyle: { opacity: .3 } } },
-      series: (s.series ?? []).map(x => ({ name: x.name, type: type as 'line' | 'bar', data: x.values, ...(type === 'bar' ? { itemStyle: { borderRadius: [4, 4, 0, 0] }, barMaxWidth: 36 } : { symbolSize: 8, lineStyle: { width: 2 } }) }))
+      legend: { top: 0, textStyle: { color: PAPER.text } },
+      xAxis: { type: 'category' as const, data: s.labels ?? [], axisLine: { lineStyle: { color: PAPER.grid } } },
+      yAxis: { type: 'value' as const, splitLine: { lineStyle: { color: PAPER.grid } } },
+      series: (s.series ?? []).map(x => ({
+        name: x.name, type: type as 'line' | 'bar', data: x.values,
+        ...(type === 'bar' ? { itemStyle: { borderRadius: [4, 4, 0, 0] }, barMaxWidth: 36 } : { symbolSize: 8, lineStyle: { width: 3 } })
+      }))
     };
   }
+
+  money(m: { value: number | null; unit: string }): string { return formatMetric(m.value, m.unit); }
+
+  /** Branding values were validated by the server; check again before putting them in styles. */
+  readonly accent = computed(() => { const c = this._spec()?.branding?.primaryColor; return c && /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#2a56e8'; });
+  readonly logo = computed(() => { const l = this._spec()?.branding?.logoUrl; return l && /^data:image\/(png|jpeg);base64,/.test(l) ? l : ''; });
 
   readonly progress = signal('');
 

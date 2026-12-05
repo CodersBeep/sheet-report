@@ -43,7 +43,7 @@ describe('App', () => {
     Object.defineProperty(input, 'files', { value: [file] });
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    page.querySelector<HTMLButtonElement>('.actions .btn-primary')!.click();
+    page.querySelector<HTMLButtonElement>('.actions .btn.primary')!.click();
 
     const table = { headers: ['Revenue'], rows: [{ Revenue: 10 }] };
     http.expectOne(request => request.url.endsWith('/datasets/upload')).flush({
@@ -67,17 +67,17 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(router.url).toBe('/mapping');
-    expect(page.querySelector('.mapping-header strong')?.textContent).toBe('sales.csv');
-    expect(page.querySelector('.mapping-header .stat-value')?.textContent).toBe('1');
-    expect(page.querySelector('.mapping-table tbody tr')?.textContent).toContain('Revenue');
-    expect(page.querySelector('.data-preview tbody tr')?.textContent).toContain('10');
-    expect(page.querySelector('button[aria-label="Toggle measure"]')?.classList.contains('active')).toBe(true);
+    expect(page.querySelector('.page-head strong')?.textContent).toBe('sales.csv');
+    expect(page.querySelector('.stats dd')?.textContent).toBe('1');
+    expect(page.querySelector('tbody tr')?.textContent).toContain('Revenue');
+    expect(page.querySelector('table.preview tbody tr')?.textContent).toContain('10');
+    expect(page.querySelector('.seg.small button.on')?.textContent?.trim()).toBe('Value');
     // The header's "reports used" chip fetches usage whenever someone is signed in.
     http.match(r => r.url.endsWith('/billing/usage')).forEach(r =>
       r.flush({ plan: 'FREE', planLabel: 'Free', used: 0, limit: 3, watermark: true, resetsOn: '2027-01-01' }));
     http.verify();
 
-    page.querySelector<HTMLButtonElement>('.mapping-footer .btn-secondary')!.click();
+    page.querySelector<HTMLElement>('.bar a.btn')!.click();
     await fixture.whenStable();
     expect(router.url).toBe('/upload');
   });

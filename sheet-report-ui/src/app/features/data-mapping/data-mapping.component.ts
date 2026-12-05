@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, OnInit, signal, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { WorkflowStore } from '../../core/services/workflow.store';
@@ -9,7 +9,7 @@ import { ColumnMapping, BUSINESS_MEANINGS, meaningLabel } from '../../shared/mod
 @Component({
   selector: 'app-data-mapping',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TitleCasePipe],
   templateUrl: './data-mapping.component.html',
   styleUrl: './data-mapping.component.scss'
 })

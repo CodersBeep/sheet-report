@@ -1,13 +1,41 @@
 <div class="page">
-  <header class="page-head"><h2>Branding</h2><p>Logo, colours and font used in exported reports.</p></header>
-  <form class="card grid" (ngSubmit)="save()">
-    <label class="field">Logo URL<input name="logo" [(ngModel)]="config().logoUrl" placeholder="https://…" /></label>
-    <label class="field">Font family<input name="font" [(ngModel)]="config().fontFamily" /></label>
-    <label class="field">Primary colour<input name="p" type="color" [(ngModel)]="config().primaryColor" /></label>
-    <label class="field">Secondary colour<input name="s" type="color" [(ngModel)]="config().secondaryColor" /></label>
-    <label class="field">Theme
-      <select name="theme" [(ngModel)]="config().themeName"><option value="light">Light</option><option value="dark">Dark</option></select>
-    </label>
-    <div class="actions"><button class="btn primary" type="submit">Save branding</button> <span role="status">{{ status() }}</span></div>
-  </form>
+  <header class="page-head"><h2>Branding</h2><p>Add your logo, color and font. They appear on every new report and PDF you create.</p></header>
+
+  <div class="layout">
+    <form class="card form" (ngSubmit)="save()">
+      <div class="logo-field">
+        <span class="label">Logo</span>
+        <div class="logo-row">
+          <div class="logo-box">@if (config().logoUrl) { <img [src]="config().logoUrl" alt="Your logo" /> } @else { <span>No logo</span> }</div>
+          <div class="logo-actions">
+            <label class="btn sm">Upload logo<input type="file" accept="image/png,image/jpeg" (change)="onLogo($event)" hidden /></label>
+            @if (config().logoUrl) { <button type="button" class="btn ghost sm" (click)="patch({ logoUrl: '' })">Remove</button> }
+            <small>PNG or JPEG, under 300 KB</small>
+          </div>
+        </div>
+      </div>
+
+      <label class="field">Brand color
+        <span class="color-row"><input type="color" name="color" [ngModel]="config().primaryColor" (ngModelChange)="patch({ primaryColor: $event })" /><code>{{ config().primaryColor }}</code></span>
+      </label>
+
+      <label class="field">Font
+        <select name="font" [ngModel]="config().fontFamily" (ngModelChange)="patch({ fontFamily: $event })">
+          @for (f of fonts; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+        </select>
+      </label>
+
+      @if (status(); as s) { <p [class]="s.kind === 'ok' ? 'notice' : 'alert'" role="status">{{ s.text }}</p> }
+      <div><button class="btn primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save branding' }}</button></div>
+    </form>
+
+    <aside class="card preview" aria-label="Live preview">
+      <span class="label">Preview</span>
+      <div class="sheet" [style.font-family]="config().fontFamily" [style.--accent]="config().primaryColor">
+        <div class="sheet-head"><strong>Monthly Business Report</strong>@if (config().logoUrl) { <img [src]="config().logoUrl" alt="" /> }</div>
+        <div class="sheet-kpis"><div><small>Total revenue</small><b>$845,000</b></div><div><small>Margin</small><b>47.34%</b></div></div>
+        <div class="sheet-line"></div>
+      </div>
+    </aside>
+  </div>
 </div>

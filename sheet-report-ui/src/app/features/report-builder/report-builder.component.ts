@@ -1,4 +1,4 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, effect, signal, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +27,7 @@ export class ReportBuilderComponent {
   readonly measureColumns = this.mappings.filter(mapping => mapping.isMeasure);
   readonly errorMessage = signal('');
   readonly isSaving = signal(false);
-  readonly spec = signal<ReportSpecification>({
+  readonly spec = signal<ReportSpecification>(this.store.draft ?? {
     title: 'Monthly Business Report',
     theme: 'default',
     sections: []
@@ -38,6 +38,8 @@ export class ReportBuilderComponent {
   readonly savingTemplate = signal(false);
 
   constructor() {
+    // Keep the draft while someone checks another page, so leaving the builder never loses their work.
+    effect(() => { this.store.draft = this.spec(); });
     const sections = this.store.takeTemplate();
     if (!sections) return;
     const known = new Set(this.mappings.map(m => m.columnName));
@@ -142,7 +144,7 @@ export class ReportBuilderComponent {
   private suggestCurrency(): string {
     const col = this.spec().sections.find(s => s.revenueColumn)?.revenueColumn ?? '';
     const code = /\(([A-Z]{3})\)/.exec(col)?.[1] ?? '';
-    return this.currencies.includes(code) ? code : 'USD'; // US default; a currency named in the header wins
+    return code && this.currencies.includes(code) ? code : 'USD'; // US default; a currency named in the header wins
   }
 
   saveAndPreview(): void {
@@ -152,6 +154,7 @@ export class ReportBuilderComponent {
     this.errorMessage.set('');
     (this.rows.length ? this.reportService.generate(this.spec(), this.rows) : this.reportService.create(this.spec())).subscribe({
       next: id => {
+        this.store.lastReport = id;
         this.isSaving.set(false);
         void this.router.navigate(['/preview'], { queryParams: { id } });
       },

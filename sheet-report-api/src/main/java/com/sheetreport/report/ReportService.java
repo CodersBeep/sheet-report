@@ -2,6 +2,7 @@ package com.sheetreport.report;
 
 import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sheetreport.branding.BrandingValidator;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -82,19 +83,19 @@ public class ReportService {
         }
     }
 
-    private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile("#[0-9a-fA-F]{6}");
-    private static final java.util.regex.Pattern FONT = java.util.regex.Pattern.compile("[A-Za-z0-9 ,'\\-]{1,80}");
-
     public String toHtml(ReportSpecification spec) { return toHtml(spec, false); }
 
     /** @param watermark adds a "Made with SheetReport" footer (free plan). */
     public String toHtml(ReportSpecification spec, boolean watermark) {
         // Branding values are user-supplied and land inside <style>, so only strictly validated values are used.
         var brand = spec.getBranding();
-        String accent = brand != null && brand.getPrimaryColor() != null && HEX.matcher(brand.getPrimaryColor()).matches() ? brand.getPrimaryColor() : "#344c76";
-        String font = brand != null && brand.getFontFamily() != null && FONT.matcher(brand.getFontFamily()).matches() ? brand.getFontFamily() : "Arial, sans-serif";
-        StringBuilder html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><style>body{font-family:" + font + ";margin:0;color:#172033}h1{border-bottom:2px solid " + accent + ";padding-bottom:16px}h2{font-size:16px;margin:0 0 12px}section{margin:20px 0;padding:16px;border:1px solid #d9e0ec;border-radius:8px}p{white-space:pre-wrap}.mark{text-align:center;color:#8a93a3;font-size:11px;margin-top:24px}.warn{color:#8a5a00;font-size:12px;margin:6px 0 0}.kpis{display:flex;gap:16px;flex-wrap:wrap}.kpi{padding:12px 16px;background:#f3f6fb;border-radius:6px}.kpi small{display:block;color:#5b6678}.kpi b{font-size:22px}section{break-inside:avoid}</style></head><body>");
-        html.append("<h1>").append(escape(spec.getTitle())).append("</h1>");
+        String accent = brand != null && BrandingValidator.isValidColor(brand.getPrimaryColor()) ? brand.getPrimaryColor() : "#2a56e8";
+        String font = brand != null && BrandingValidator.isValidFont(brand.getFontFamily()) ? brand.getFontFamily() : "Arial, sans-serif";
+        String logo = brand != null && BrandingValidator.isValidLogo(brand.getLogoUrl()) ? brand.getLogoUrl() : null;
+        StringBuilder html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\"><style>body{font-family:" + font + ";margin:0;color:#172033}h1{margin:0;font-size:26px}.rep-head{display:flex;justify-content:space-between;align-items:center;gap:24px;border-bottom:3px solid " + accent + ";padding-bottom:16px;margin-bottom:8px}.rep-head img{max-height:48px;max-width:180px;object-fit:contain}h2{font-size:16px;margin:0 0 12px}section{margin:20px 0;padding:16px;border:1px solid #d9e0ec;border-radius:8px}p{white-space:pre-wrap}.mark{text-align:center;color:#8a93a3;font-size:11px;margin-top:24px}.warn{color:#8a5a00;font-size:12px;margin:6px 0 0}.kpis{display:flex;gap:16px;flex-wrap:wrap}.kpi{padding:12px 16px;background:#f3f6fb;border-radius:6px}.kpi small{display:block;color:#5b6678}.kpi b{font-size:22px}section{break-inside:avoid}</style></head><body>");
+        html.append("<div class=\"rep-head\"><h1>").append(escape(spec.getTitle())).append("</h1>");
+        if (logo != null) html.append("<img alt=\"\" src=\"").append(logo).append("\">");
+        html.append("</div>");
         if (spec.getSections() != null) {
             for (ReportSpecification.Section section : spec.getSections()) {
                 html.append("<section><h2>").append(escape(section.getTitle())).append("</h2>");
@@ -102,7 +103,7 @@ public class ReportService {
                     html.append("<div class=\"kpis\">");
                     for (var m : section.getMetrics()) {
                         html.append("<div class=\"kpi\"><small>").append(escape(m.getName())).append("</small><b>")
-                                .append(escape(formatNumber(m.getValue()))).append(' ').append(escape(m.getUnit()))
+                                .append(escape(MetricFormat.format(m.getValue(), m.getUnit())))
                                 .append("</b></div>");
                     }
                     html.append("</div>");

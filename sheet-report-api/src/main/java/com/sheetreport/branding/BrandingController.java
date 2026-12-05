@@ -25,6 +25,7 @@ public class BrandingController {
     @PutMapping
     public ResponseEntity<BrandingConfig> putBranding(@PathVariable java.util.UUID workspaceId, @RequestBody BrandingConfig config) {
         current.require(workspaceId);
+        BrandingValidator.validate(config);
         BrandingConfig saved = brandingService.setBranding(workspaceId.toString(), config);
         return ResponseEntity.ok(saved);
     }
