@@ -7,8 +7,12 @@ import { Router, RouterLink } from '@angular/router';
 import { WorkflowStore } from '../../core/services/workflow.store';
 import { TemplateService } from '../../core/services/template.service';
 import { ColumnMapping } from '../../shared/models/mapping.models';
-import { ReportService } from '../../core/services/report.service';
-import { ReportSpecification, ReportSection } from '../../shared/models/report.models';
+import { ReportService, ReportTemplateInfo, SuggestColumn } from '../../core/services/report.service';
+import { Aggregation, Granularity, ReportSpecification, ReportSection } from '../../shared/models/report.models';
+import { UNIT_MESSAGE, isDateColumn, unitsCompatible } from '../../shared/units';
+
+export const NOTES_LIMIT = 5000;
+const GRANULARITY_WORD: Record<Granularity, string> = { MONTH: 'month', QUARTER: 'quarter', YEAR: 'year' };
 
 @Component({
   selector: 'app-report-builder',
@@ -28,11 +32,31 @@ export class ReportBuilderComponent {
   readonly measureColumns = this.mappings.filter(mapping => mapping.isMeasure);
   readonly errorMessage = signal('');
   readonly isSaving = signal(false);
+  readonly dateColumns = this.mappings.filter(isDateColumn);
+  /** Category columns for grouping; dates are grouped through the reporting period instead. */
+  readonly categoryColumns = this.dimensionColumns.filter(d => !isDateColumn(d));
   readonly spec = signal<ReportSpecification>(this.store.draft ?? {
     title: 'Monthly Business Report',
     theme: 'default',
+    periodColumn: this.dateColumns[0]?.columnName,
+    granularity: 'MONTH',
     sections: []
   });
+
+  readonly templateCards = signal<ReportTemplateInfo[]>([]);
+  readonly suggesting = signal(false);
+  /** Index of the section whose last value pick was refused by the unit rule. */
+  readonly unitErrorAt = signal<number | null>(null);
+  readonly unitMessage = UNIT_MESSAGE;
+  readonly notesLimit = NOTES_LIMIT;
+  readonly granularities: { value: Granularity; label: string }[] = [
+    { value: 'MONTH', label: 'Monthly' }, { value: 'QUARTER', label: 'Quarterly' }, { value: 'YEAR', label: 'Yearly' }
+  ];
+  readonly aggregations: { value: Aggregation; label: string }[] = [
+    { value: 'SUM', label: 'Total' }, { value: 'AVG', label: 'Average' }, { value: 'COUNT', label: 'Count' },
+    { value: 'MIN', label: 'Minimum' }, { value: 'MAX', label: 'Maximum' }
+  ];
+  readonly topChoices = [5, 8, 10];
 
   readonly notice = signal('');
   readonly templateName = signal('');
@@ -41,13 +65,22 @@ export class ReportBuilderComponent {
   constructor() {
     // Keep the draft while someone checks another page, so leaving the builder never loses their work.
     effect(() => { this.store.draft = this.spec(); });
+    if (this.mappings.length) {
+      this.reportService.templates().subscribe({ next: t => this.templateCards.set(t ?? []), error: () => this.templateCards.set([]) });
+    }
     const sections = this.store.takeTemplate();
     if (!sections) return;
     const known = new Set(this.mappings.map(m => m.columnName));
     const missing = new Set<string>();
     const kept = sections.map(s => {
       s.dataPoints.filter(c => !known.has(c)).forEach(c => missing.add(c));
-      return { ...s, dataPoints: s.dataPoints.filter(c => known.has(c)) };
+      const next: ReportSection = { ...s, dataPoints: s.dataPoints.filter(c => known.has(c)) };
+      if (s.groupBy && !known.has(s.groupBy)) { missing.add(s.groupBy); next.groupBy = undefined; }
+      if (s.measures) {
+        s.measures.filter(c => !known.has(c)).forEach(c => missing.add(c));
+        next.measures = s.measures.filter(c => known.has(c));
+      }
+      return next;
     });
     this.spec.update(sp => ({ ...sp, sections: kept }));
     if (missing.size) this.notice.set(`This dataset has no column named ${[...missing].join(', ')}. Pick replacements in the affected sections.`);
@@ -79,6 +112,100 @@ export class ReportBuilderComponent {
 
   suggestedHint(): string { return this.suggestCurrency(); }
 
+  setPeriodColumn(column: string): void {
+    this.spec.update(s => ({
+      ...s,
+      periodColumn: column || undefined,
+      granularity: column ? (s.granularity ?? 'MONTH') : s.granularity,
+      sections: column ? s.sections : s.sections.map(x => (x.compare ? { ...x, compare: false } : x))
+    }));
+  }
+
+  setGranularity(granularity: Granularity): void { this.spec.update(s => ({ ...s, granularity })); }
+
+  periodWord(): string { return GRANULARITY_WORD[this.spec().granularity ?? 'MONTH']; }
+
+  /** Group-by choices: the period column first (when set), then category columns. */
+  groupOptions(current?: string): { value: string; label: string }[] {
+    const period = this.spec().periodColumn;
+    const opts: { value: string; label: string }[] = [];
+    if (period) opts.push({ value: period, label: `${period} (by ${this.periodWord()})` });
+    this.categoryColumns.forEach(d => { if (d.columnName !== period) opts.push({ value: d.columnName, label: d.columnName }); });
+    if (current && !opts.some(o => o.value === current)) opts.push({ value: current, label: current });
+    return opts;
+  }
+
+  isPeriodGroup(s: ReportSection): boolean {
+    const period = this.spec().periodColumn;
+    return !!period && s.groupBy === period;
+  }
+
+  setGroupBy(index: number, column: string): void {
+    const s = this.spec().sections[index];
+    const byPeriod = column === this.spec().periodColumn;
+    this.patch(index, {
+      groupBy: column,
+      topN: byPeriod ? undefined : (s.topN ?? (s.type === 'table' ? 10 : 8)),
+      ...(s.type === 'chart' ? { chartType: byPeriod ? 'line' : 'bar' } : {})
+    });
+  }
+
+  setTopN(index: number, value: string): void { this.patch(index, { topN: value === 'all' ? undefined : Number(value) }); }
+
+  toggleMeasure(index: number, column: string): void {
+    const current = this.spec().sections[index].measures ?? [];
+    if (current.includes(column)) {
+      if (current.length > 1) this.patch(index, { measures: current.filter(c => c !== column) });
+      this.unitErrorAt.set(null);
+      return;
+    }
+    const selected = current.map(n => this.mappings.find(m => m.columnName === n)).filter((m): m is ColumnMapping => !!m);
+    const candidate = this.mappings.find(m => m.columnName === column);
+    if (candidate && !unitsCompatible(selected, candidate)) { this.unitErrorAt.set(index); return; }
+    this.unitErrorAt.set(null);
+    this.patch(index, { measures: [...current, column] });
+  }
+
+  setNotes(index: number, text: string): void { this.patch(index, { text: text.slice(0, NOTES_LIMIT) }); }
+
+  /** Charts and tables saved before grouping existed keep working; this moves one to the grouped form. */
+  isLegacy(s: ReportSection): boolean { return (s.type === 'chart' || s.type === 'table') && !s.groupBy; }
+
+  groupInstead(index: number): void {
+    const fresh = this.defaults(this.spec().sections[index].type);
+    this.patch(index, { groupBy: fresh.groupBy, measures: fresh.measures, aggregation: fresh.aggregation, topN: fresh.topN, chartType: fresh.chartType });
+  }
+
+  /** Columns sent to the server's suggestion endpoint; no row data leaves the browser here. */
+  suggestColumns(): SuggestColumn[] {
+    return this.mappings.map(m => ({
+      columnName: m.columnName, dataType: m.dataType, role: m.isMeasure ? 'VALUE' : 'CATEGORY', businessMeaning: m.businessMeaning
+    }));
+  }
+
+  suggest(templateId: string): void {
+    if (this.suggesting()) return;
+    this.suggesting.set(true);
+    this.notice.set('');
+    this.reportService.suggest(templateId, this.suggestColumns()).subscribe({
+      next: result => {
+        this.suggesting.set(false);
+        this.spec.update(s => ({
+          ...s,
+          title: result.title || s.title,
+          periodColumn: result.periodColumn,
+          granularity: result.granularity ?? s.granularity ?? 'MONTH',
+          sections: (result.sections ?? []).map(x => ({ ...x, dataPoints: x.dataPoints ?? [] }))
+        }));
+      },
+      error: () => {
+        this.suggesting.set(false);
+        this.quickStart();
+        this.notice.set('Couldn\'t load suggestions, so we used a basic layout.');
+      }
+    });
+  }
+
   setTitle(title: string): void { this.spec.update(s => ({ ...s, title })); }
 
   patch(index: number, change: Partial<ReportSection>): void {
@@ -86,7 +213,7 @@ export class ReportBuilderComponent {
   }
 
   private defaults(type: ReportSection['type']): ReportSection {
-    const dim = this.dimensionColumns[0]?.columnName;
+    const dim = this.categoryColumns[0]?.columnName;
     const measures = this.measureColumns.map(m => m.columnName);
     switch (type) {
       case 'kpi': {
@@ -97,7 +224,17 @@ export class ReportBuilderComponent {
           ? { type, title: 'Key metrics', dataPoints: [], revenueColumn, costColumn: byMeaning('Cost / Expense') }
           : { type, title: 'Key metrics', dataPoints: measures.slice(0, 1), aggregation: 'SUM' };
       }
-      case 'chart': return { type, title: 'Trend', chartType: 'line', dataPoints: [dim, ...measures.slice(0, 2)].filter((x): x is string => !!x) };
+      case 'chart':
+      case 'table': {
+        const period = this.spec().periodColumn;
+        const groupBy = period ?? dim ?? this.mappings[0]?.columnName;
+        const byPeriod = !!period && groupBy === period;
+        const base: ReportSection = { type, title: type === 'chart' ? (byPeriod ? 'Trend' : 'Breakdown') : 'Details', dataPoints: [], groupBy, measures: measures.slice(0, 1), aggregation: 'SUM' };
+        if (!byPeriod) base.topN = type === 'table' ? 10 : 8;
+        if (type === 'chart') base.chartType = byPeriod ? 'line' : 'bar';
+        return base;
+      }
+      case 'notes': return { type, title: 'Notes', dataPoints: [], text: '' };
       default: return { type, title: 'Summary', dataPoints: [] };
     }
   }
@@ -109,6 +246,8 @@ export class ReportBuilderComponent {
   quickStart(): void {
     this.spec.update(s => ({ ...s, sections: (['kpi', 'chart', 'summary'] as const).map(t => this.defaults(t)) }));
   }
+
+  setCompare(index: number, compare: boolean): void { this.patch(index, { compare }); }
 
   toggleColumn(index: number, column: string): void {
     const current = this.spec().sections[index].dataPoints;

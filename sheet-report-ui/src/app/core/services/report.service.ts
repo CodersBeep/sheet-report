@@ -19,6 +19,14 @@ export class ReportService {
     return this.http.post(`${this.baseUrl}/reports/generate`, { spec, rows }, { responseType: 'text' }).pipe(tap(() => this.billing.refreshUsage()));
   }
 
+  templates(): Observable<ReportTemplateInfo[]> {
+    return this.http.get<ReportTemplateInfo[]>(`${this.baseUrl}/reports/templates`);
+  }
+
+  suggest(templateId: string, columns: SuggestColumn[]): Observable<ReportSpecification> {
+    return this.http.post<ReportSpecification>(`${this.baseUrl}/reports/suggest`, { templateId, columns });
+  }
+
   get(id: string): Observable<ReportSpecification> {
     return this.http.get<ReportSpecification>(`${this.baseUrl}/reports/${encodeURIComponent(id)}`);
   }
@@ -34,6 +42,15 @@ export class ReportService {
   downloadExport(exportId: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/exports/${encodeURIComponent(exportId)}/download`, { responseType: 'blob' });
   }
+}
+
+export interface ReportTemplateInfo { id: string; name: string; description: string; }
+
+export interface SuggestColumn {
+  columnName: string;
+  dataType: string;
+  role: 'CATEGORY' | 'VALUE';
+  businessMeaning: string;
 }
 
 export interface ExportStatus {
