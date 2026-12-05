@@ -23,15 +23,45 @@
       </div>
     </div>
 
+    <div class="card">
+      <div class="head-row">
+        <label class="field grow">Reporting period (date column)
+          <select [ngModel]="spec().periodColumn ?? ''" (ngModelChange)="setPeriodColumn($event)">
+            <option value="">None</option>
+            @for (d of dateColumns; track d.columnName) { <option [value]="d.columnName">{{ d.columnName }}</option> }
+          </select>
+        </label>
+        <label class="field">Group dates
+          <select [ngModel]="spec().granularity ?? 'MONTH'" (ngModelChange)="setGranularity($event)" [disabled]="!spec().periodColumn">
+            @for (g of granularities; track g.value) { <option [value]="g.value">{{ g.label }}</option> }
+          </select>
+        </label>
+      </div>
+      @if (!dateColumns.length) { <p class="hint">No date column was found. Set a column's meaning to Transaction Date on the mapping page to report by period.</p> }
+    </div>
+
     <div class="toolbar">
       <button type="button" class="btn" (click)="addSection('kpi')">+ KPI</button>
       <button type="button" class="btn" (click)="addSection('chart')">+ Chart</button>
+      <button type="button" class="btn" (click)="addSection('table')">+ Table</button>
+      <button type="button" class="btn" (click)="addSection('notes')">+ Notes</button>
       <button type="button" class="btn" (click)="addSection('summary')">+ Summary</button>
-      <button type="button" class="btn ghost" (click)="quickStart()">Suggest a report</button>
+      <button type="button" class="btn ghost" [disabled]="suggesting()" (click)="suggest('overview')">{{ suggesting() ? 'Suggesting…' : 'Suggest a report' }}</button>
     </div>
 
     @if (!spec().sections.length) {
-      <div class="card empty"><p>Your report is empty. Add a section above, or let us suggest a starting layout.</p></div>
+      <div class="card empty"><p>Your report is empty. Add a section above, or start from a layout.</p></div>
+      @if (templateCards().length) {
+        <div class="tpl-cards">
+          @for (t of templateCards(); track t.id) {
+            <div class="card tpl-card">
+              <h3>{{ t.name }}</h3>
+              <p class="hint">{{ t.description }}</p>
+              <button type="button" class="btn primary" [disabled]="suggesting()" (click)="suggest(t.id)" [attr.aria-label]="'Use this layout: ' + t.name">Use this layout</button>
+            </div>
+          }
+        </div>
+      }
     }
 
     @for (s of spec().sections; track $index; let i = $index) {
@@ -44,13 +74,51 @@
           <button type="button" class="btn ghost sm" (click)="move(i, 1)" [disabled]="i === spec().sections.length - 1" aria-label="Move down">↓</button>
           <button type="button" class="btn ghost sm" (click)="removeSection(i)" aria-label="Remove section">✕</button>
         </div>
-        @if (s.type === 'chart') {
+        @if (s.type === 'chart' && !isLegacy(s)) {
           <label class="field inline">Chart type
             <select [ngModel]="s.chartType" (ngModelChange)="patch(i, { chartType: $event })">
-              <option value="line">Line (trend over time)</option>
-              <option value="bar">Bar (compare categories)</option>
+              <option value="line">Line</option>
+              <option value="bar">Bar</option>
             </select>
           </label>
+        }
+        @if ((s.type === 'chart' || s.type === 'table') && !isLegacy(s)) {
+          <div class="kpi-config">
+            <label class="field">Group by
+              <select [ngModel]="s.groupBy" (ngModelChange)="setGroupBy(i, $event)">
+                @for (o of groupOptions(s.groupBy); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+              </select>
+            </label>
+            <label class="field">Calculation
+              <select [ngModel]="s.aggregation ?? 'SUM'" (ngModelChange)="patch(i, { aggregation: $event })">
+                @for (a of aggregations; track a.value) { <option [value]="a.value">{{ a.label }}</option> }
+              </select>
+            </label>
+            @if (!isPeriodGroup(s)) {
+              <label class="field">Show top
+                <select [ngModel]="s.topN ? '' + s.topN : 'all'" (ngModelChange)="setTopN(i, $event)">
+                  @for (n of topChoices; track n) { <option [value]="'' + n">{{ n }}</option> }
+                  <option value="all">All</option>
+                </select>
+              </label>
+            }
+          </div>
+          <p class="hint" id="values-{{ i }}">Values{{ s.aggregation === 'COUNT' ? ' (ignored when counting rows)' : '' }}</p>
+          <div class="chips" role="group" [attr.aria-labelledby]="'values-' + i">
+            @for (m of measureColumns; track m.columnName) {
+              <button type="button" class="chip" [class.on]="(s.measures ?? []).includes(m.columnName)" [attr.aria-pressed]="(s.measures ?? []).includes(m.columnName)" (click)="toggleMeasure(i, m.columnName)">{{ m.columnName }}</button>
+            }
+          </div>
+          @if (unitErrorAt() === i) { <p class="unit-error" role="alert">{{ unitMessage }}</p> }
+        }
+        @if (isLegacy(s)) {
+          <p class="hint">This section lists raw rows. <button type="button" class="link" (click)="groupInstead(i)">Group the data instead</button></p>
+        }
+        @if (s.type === 'notes') {
+          <label class="field notes-field">Your notes
+            <textarea rows="5" [maxlength]="notesLimit" [ngModel]="s.text ?? ''" (ngModelChange)="setNotes(i, $event)" placeholder="Add context for the reader. Shown exactly as you write it."></textarea>
+          </label>
+          <p class="counter" [class.full]="(s.text ?? '').length >= notesLimit" aria-live="polite">{{ (s.text ?? '').length | number }} / {{ notesLimit | number }}</p>
         }
         @if (s.type === 'kpi') {
           <div class="kpi-config">
@@ -80,10 +148,13 @@
               </label>
             }
           </div>
-          @if (s.revenueColumn) { <p class="hint">Growth compares the first and last rows of the revenue column, so keep rows in period order.</p> }
+          <label class="check">
+            <input type="checkbox" [checked]="!!s.compare && !!spec().periodColumn" [disabled]="!spec().periodColumn" (change)="setCompare(i, $any($event.target).checked)" />
+            Compare the latest period with the one before
+          </label>
+          @if (!spec().periodColumn) { <p class="hint">Choose a reporting period above to turn this on.</p> }
         }
-        @if (s.type === 'chart') { <p class="hint">Pick the category/date column first, then the measures to plot.</p> }
-        @if (s.type === 'chart' || (s.type === 'kpi' && !s.revenueColumn)) {
+        @if ((isLegacy(s) && s.type === 'chart') || (s.type === 'kpi' && !s.revenueColumn)) {
           <div class="chips" role="group" aria-label="Columns">
             @for (m of mappings; track m.columnName) {
               <button type="button" class="chip" [class.on]="s.dataPoints.includes(m.columnName)" (click)="toggleColumn(i, m.columnName)">
