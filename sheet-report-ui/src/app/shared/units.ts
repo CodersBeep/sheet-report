@@ -20,7 +20,8 @@ export function isDateColumn(column: Pick<ColumnMapping, 'businessMeaning' | 'da
 export const UNIT_MESSAGE = 'Amounts and other numbers go in separate charts.';
 
 const COUNT_WORDS = /\b(hours?|hrs?|units|qty|quantity|count|days?|number of)\b/i;
-const MONEY_WORDS = /[$\u20ac\u00a3\u00a5\u20b9]|\b(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|CNY)\b|\b(amount|revenue|cost|price|sales|expense|profit|total|fee|value)s?\b/i;
+// A bare "Total" or "Value" may be a score or a count; a named total ("Order total", "Subtotal") is money.
+const MONEY_WORDS = /[$\u20ac\u00a3\u00a5\u20b9]|\b(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|CNY)\b|\b(amount|revenue|cost|price|sales|expense|profit|fee)s?\b|\b(order|invoice|grand|line|sub) ?totals?\b|\bsubtotals?\b/i;
 
 /**
  * Is a chart/table series money? Yes when it is a KPI revenue or cost column, or its name says so;

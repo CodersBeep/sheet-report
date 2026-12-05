@@ -23,6 +23,11 @@ public class ReportSuggester {
     private static final String DATE_MEANING = "Transaction Date";
     private static final String ORDER_ID = "Order / Invoice ID";
     private static final String STATUS = "Status / Stage";
+    /** Names that mark the headline number of a file when no column is mapped as revenue. */
+    private static final java.util.regex.Pattern HEADLINE = java.util.regex.Pattern.compile(
+            "(?i)\\b(total|amount|revenue|sales|net|score|value|grand total|sum)\\b");
+    /** A year column (2023, FY2024) is a label, never an amount to add up. */
+    private static final java.util.regex.Pattern YEAR = java.util.regex.Pattern.compile("(?i)^\\s*(fiscal |financial )?(year|yr|fy)\\s*$");
     private static final List<String> CATEGORY_PRIORITY = List.of(
             "Customer ID / Name", "Product ID / Name", "Category / Sub-category", "Region / Country / Location");
 
@@ -115,12 +120,18 @@ public class ReportSuggester {
         sections.add(new SuggestedSection("kpi", "Key numbers",
                 isRevenue ? null : List.of(revenue.columnName()), null,
                 isRevenue ? revenue.columnName() : null, isRevenue && cost != null ? cost.columnName() : null,
-                isRevenue ? null : "SUM", compare ? Boolean.TRUE : null, null, null, null, null));
+                isRevenue ? null : aggregation(revenue), compare ? Boolean.TRUE : null, null, null, null, null));
     }
 
     private SuggestedSection grouped(String type, String title, String chartType, String groupBy, List<String> measures, Integer topN) {
-        return new SuggestedSection(type, title, null, chartType, null, null, "SUM", null, groupBy, List.copyOf(measures), topN, null);
+        return new SuggestedSection(type, title, null, chartType, null, null, additive(measures.get(0)) ? "SUM" : "AVG",
+                null, groupBy, List.copyOf(measures), topN, null);
     }
+
+    /** Money and counts are added up; scores, rates and indexes are averaged. */
+    private static String aggregation(ColumnInfo c) { return isMoney(c) || additive(c.columnName()) ? "SUM" : "AVG"; }
+
+    private static boolean additive(String name) { return MoneyColumns.isAdditive(name, List.of()); }
 
     private SuggestedSection summary() {
         return new SuggestedSection("summary", "Summary", null, null, null, null, null, null, null, null, null, null);
@@ -148,10 +159,13 @@ public class ReportSuggester {
                 .or(() -> cols.stream().filter(ReportSuggester::isDate).findFirst());
     }
 
+    /** The headline measure: revenue, then a money column, then one named like a total, then any value column. Never a year. */
     private static ColumnInfo findRevenue(List<ColumnInfo> cols) {
-        return cols.stream().filter(c -> isValue(c) && is(c, REVENUE)).findFirst()
-                .or(() -> cols.stream().filter(c -> isValue(c) && isMoney(c)).findFirst())
-                .or(() -> cols.stream().filter(ReportSuggester::isValue).findFirst())
+        List<ColumnInfo> values = cols.stream().filter(c -> isValue(c) && !YEAR.matcher(c.columnName()).matches()).toList();
+        return values.stream().filter(c -> is(c, REVENUE)).findFirst()
+                .or(() -> values.stream().filter(ReportSuggester::isMoney).findFirst())
+                .or(() -> values.stream().filter(c -> HEADLINE.matcher(c.columnName()).find()).findFirst())
+                .or(() -> values.stream().findFirst())
                 .orElse(null);
     }
 

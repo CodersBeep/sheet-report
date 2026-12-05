@@ -49,7 +49,6 @@ The landing, pricing and legal pages must not promise what isn't built. Build ea
   - the summary uses the report currency, so a report set to INR reads "INR 400,000".
 - [ ] Decide what happens when `templates()` fails in the builder. Today it shows no cards and no error.
 - [ ] On a grouped chart with many categories, the "Other" bar dwarfs the 12 named bars.
-- [ ] The summary says "largest sku" in lowercase; use the column's own capitalisation.
 - [ ] The undated-rows and blank-cell warnings repeat under every section. On a bank statement, blanks in "Paid out" are normal (that row is money in), so the warning is noise there.
 - [ ] A period chart set to "bar" still draws as a line.
 - [ ] Monthly-report reminders use the server's time zone, not the owner's.
@@ -79,6 +78,7 @@ Text-based PDFs are read on upload (Tabula, PDFBox 2.0.37). Three generated test
 - [x] Titles follow the period with a `{period}` placeholder ("Invoices Jan–Sep 2026"); monthly reports swap a written-in period for it.
 - [x] Summary line reads "Revenue for Sep 1–28, 2026 was $153,271.64, up 5% from $145,973 for Aug 1–28, 2026."
 - [x] UI restyle ("ledger & highlighter"): new palette, Public Sans, ruled sections, a highlighter for the current step and items that need action, retuned dark mode.
+- [x] Non-money files (tested on a country-index Excel of scores): a Year column or one value on every row is a category, not an amount; the suggestion picks a "Total"-like column and averages scores; no currency unless a money column exists; no "Other" bar or "share of total" for averages and scores; Country/Region/City are recognised as locations; acronyms such as "SKU" keep their capitals in the summary.
 - [x] Dates with month names (01 Sep 2026, Sep 1, 2026) are read, and "Paid out"/"Paid in" are no longer guessed to be IDs (on `feature/pdf-import`).
 
 ## Later (only if buyers ask)

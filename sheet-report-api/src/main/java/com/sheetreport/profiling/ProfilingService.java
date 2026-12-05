@@ -32,7 +32,8 @@ public class ProfilingService {
         long duplicateCount = nonNullValues.size() - nonNullValues.stream().distinct().count();
 
         DataType dataType = detectDataType(nonNullValues);
-        boolean isMeasure = (dataType == DataType.NUMBER || dataType == DataType.CURRENCY) && !nonNullValues.isEmpty();
+        boolean isMeasure = (dataType == DataType.NUMBER || dataType == DataType.CURRENCY) && !nonNullValues.isEmpty()
+                && !isYearColumn(header, nonNullValues) && !isConstant(nonNullValues);
         boolean isDimension = !isMeasure;
 
         return ColumnProfile.builder()
@@ -44,6 +45,17 @@ public class ProfilingService {
                 .isDimension(isDimension)
                 .suggestedBusinessMeaning(proposeMeaning(header, dataType))
                 .build();
+    }
+
+    /** "Year", "FY" or "Fiscal year" holding whole numbers from 1900 to 2100: a label, not an amount to add up. */
+    static boolean isYearColumn(String header, List<Object> values) {
+        if (!header.trim().matches("(?i)(fiscal |financial )?(year|yr|fy)")) return false;
+        return values.stream().allMatch(v -> v.toString().trim().matches("(19|20)\\d{2}(\\.0+)?"));
+    }
+
+    /** The same number on every row (e.g. a year or a flag) says nothing as a measure. */
+    private static boolean isConstant(List<Object> values) {
+        return values.size() > 1 && values.stream().map(v -> v.toString().trim()).distinct().count() == 1;
     }
 
     private DataType detectDataType(List<Object> values) {
@@ -82,6 +94,7 @@ public class ProfilingService {
         if (h.contains("id") || h.contains("code") || h.contains("key")) {
             return "identifier";
         }
+        if (h.matches(".*\\b(country|countries|region|city|state|province|territory|location|branch)\\b.*")) return "location";
         if (h.contains("name") || h.contains("category") || h.contains("type") || h.contains("status")) {
             return "dimension";
         }
