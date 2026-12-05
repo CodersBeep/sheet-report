@@ -26,6 +26,10 @@ public final class MetricFormat {
                 return negative ? "-" + shown : shown;
             } catch (IllegalArgumentException notACurrency) { /* fall through to plain number + unit */ }
         }
+        if (u.matches("[$\u20ac\u00a3\u00a5\u20b9]")) { // a bare currency symbol typed by the user: "$1,000", "-$500"
+            String abs = new DecimalFormat("#,##0.##", us).format(value.abs());
+            return (value.signum() < 0 ? "-" : "") + u + abs;
+        }
         return u.isEmpty() ? number : number + " " + u;
     }
 }
