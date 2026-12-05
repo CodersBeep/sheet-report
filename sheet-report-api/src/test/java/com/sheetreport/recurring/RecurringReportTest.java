@@ -109,7 +109,18 @@ class RecurringReportTest {
         assertEquals(2, list.get(0).get("runs").asInt());
     }
 
-    @Test void aNewFileMissingAColumnIsRejectedWithTheColumnNames() throws Exception {
+    @Test void aTitleWithLastPeriodsDatesFollowsTheNewPeriod() throws Exception {
+        User u = register();
+        var spec = new java.util.HashMap<>(SPEC);
+        spec.put("title", "Invoices Oct 2026");
+        String first = call(u, post("/api/reports/generate"), Map.of("spec", spec, "rows", rows("2026-10")), 200).asText();
+        assertEquals("Invoices Oct 2026", call(u, get("/api/reports/" + first), null, 200).get("title").asText());
+        String id = call(u, post("/api/recurring-reports"), Map.of("sourceReportId", first), 200).get("id").asText();
+        String next = call(u, post("/api/recurring-reports/" + id + "/run"), Map.of("rows", rows("2026-11")), 200).get("reportId").asText();
+        assertEquals("Invoices Nov 2026", call(u, get("/api/reports/" + next), null, 200).get("title").asText());
+    }
+
+        @Test void aNewFileMissingAColumnIsRejectedWithTheColumnNames() throws Exception {
         User u = register();
         String id = call(u, post("/api/recurring-reports"), Map.of("sourceReportId", generate(u)), 200).get("id").asText();
         var bad = List.of(Map.<String, Object>of("Date", "2026-11-03", "Client", "Acme", "Amount", "100"));

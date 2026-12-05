@@ -91,7 +91,9 @@ public class RecurringReportService {
         e.setId(UUID.randomUUID());
         e.setWorkspaceId(ws);
         e.setName(cleanName(name, source.getTitle()));
-        e.setLayoutJson(write(layoutOf(source)));
+        ReportSpecification layout = layoutOf(source);
+        layout.setTitle(com.sheetreport.report.ReportTitle.withPlaceholder(layout.getTitle()));
+        e.setLayoutJson(write(layout));
         e.setRecipientsJson(write(cleanRecipients(recipients)));
         e.setReminderDay(cleanReminderDay(reminderDay));
         repository.save(e);
@@ -193,6 +195,9 @@ public class RecurringReportService {
         RecurringReportEntity e = find(ws, id);
         ReportSpecification layout = layoutOf(e);
         String splitColumn = e.getSplitColumn();
+        // A title written for the first report ("Invoices Jan-Aug 2026") follows each new period.
+        String titleTemplate = com.sheetreport.report.ReportTitle.withPlaceholder(layout.getTitle());
+        layout.setTitle(titleTemplate);
         if (splitColumn != null) plans.requireClientSplit(ws);
         if (rows == null || rows.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new file has no data rows.");
         Set<String> headers = new LinkedHashSet<>();
@@ -218,7 +223,9 @@ public class RecurringReportService {
         Map<String, List<String>> recipients = clientRecipientsOf(e);
         List<String> withoutRecipients = new ArrayList<>();
         for (var client : byClient.entrySet()) {
-            ReportSpecification clientReport = composer.compose(clientLayout(layoutOf(e), splitColumn, client.getKey()),
+            ReportSpecification fresh = layoutOf(e);
+            fresh.setTitle(titleTemplate);
+            ReportSpecification clientReport = composer.compose(clientLayout(fresh, splitColumn, client.getKey()),
                     DataTable.builder().rows(client.getValue()).build());
             clientReport.setBranding(branding);
             reports.createReport(ws, clientReport, id, UUID.fromString(overallId), client.getKey());

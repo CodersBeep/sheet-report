@@ -59,6 +59,7 @@ public class ReportComposer {
             spec.setPeriodStart(null);
             spec.setPeriodEnd(null);
         }
+        spec.setTitle(ReportTitle.resolve(spec.getTitle(), spec.getPeriodStart(), spec.getPeriodEnd()));
 
         for (ReportSpecification.Section s : sections) {
             List<String> cols = s.getDataPoints() == null ? List.of() : s.getDataPoints();

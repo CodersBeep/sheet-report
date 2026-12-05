@@ -26,3 +26,4 @@
 .notes-field textarea { width: 100%; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
 .counter { text-align: right; font-size: .75rem; color: var(--text-2); margin: .25rem 0 0; &.full { color: var(--danger, #b42318); } }
 .link { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; text-decoration: underline; cursor: pointer; }
+.title-hint { color: var(--text-2); font-size: .78rem; font-weight: 400; }

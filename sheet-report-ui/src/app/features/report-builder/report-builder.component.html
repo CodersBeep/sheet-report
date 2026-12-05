@@ -13,7 +13,8 @@
     <div class="card">
       <div class="head-row">
         <label class="field grow">Report title
-          <input [ngModel]="spec().title" (ngModelChange)="setTitle($event)" placeholder="Monthly Business Report" />
+          <input [ngModel]="spec().title" (ngModelChange)="setTitle($event)" placeholder="Invoices {period}" />
+          <small class="title-hint">Write {{ '{' }}period{{ '}' }} to show the report's dates, e.g. “Invoices Jan–Sep 2026”.</small>
         </label>
         <label class="field">Currency
           <select [ngModel]="spec().currency ?? suggestedHint()" (ngModelChange)="setCurrency($event)">
