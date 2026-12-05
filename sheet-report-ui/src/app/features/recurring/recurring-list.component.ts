@@ -31,14 +31,14 @@ import { ordinal } from './recurring-format';
           <li>
             <div>
               <a [routerLink]="['/recurring', r.id]"><strong>{{ r.name }}</strong></a>
-              <small>
-                {{ r.runs }} {{ r.runs === 1 ? 'report' : 'reports' }}
-                @if (r.lastRunAt) { · last built {{ r.lastRunAt | date:'mediumDate' }} }
-                · {{ r.recipients.length ? 'to ' + r.recipients.join(', ') : 'no recipients yet' }}
-                @if (r.reminderDay) { · reminder on the {{ ordinal(r.reminderDay) }} }
-              </small>
+              <dl class="facts">
+                <div><dt>Reports</dt><dd>{{ r.runs }}</dd></div>
+                <div><dt>Last built</dt><dd>{{ r.lastRunAt ? (r.lastRunAt | date:'mediumDate') : 'Not yet' }}</dd></div>
+                <div><dt>Sends to</dt><dd>@if (r.recipients.length) { {{ r.recipients.join(', ') }} } @else { <span class="marker">No one yet</span> }</dd></div>
+                <div><dt>Reminder</dt><dd>{{ r.reminderDay ? 'The ' + ordinal(r.reminderDay) : 'Off' }}</dd></div>
+              </dl>
             </div>
-            <a class="btn sm primary" [routerLink]="['/recurring', r.id]">Open</a>
+            <a class="btn sm" [routerLink]="['/recurring', r.id]">Open</a>
           </li>
         }
       </ul>

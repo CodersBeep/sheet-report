@@ -124,7 +124,7 @@ export class ReportPreviewComponent implements OnInit {
     const fmt = this.valueFormatter(s);
     const base = {
       color: PAPER.series,
-      textStyle: { color: PAPER.text, fontFamily: 'Manrope Variable, system-ui, sans-serif' },
+      textStyle: { color: PAPER.text, fontFamily: 'Public Sans Variable, system-ui, sans-serif' },
       tooltip: { trigger: 'axis' as const },
       legend: { top: 0, textStyle: { color: PAPER.text } }
     };
@@ -201,7 +201,7 @@ export class ReportPreviewComponent implements OnInit {
     const type = s.chartType?.toLowerCase() === 'line' ? 'line' : 'bar';
     return {
       color: PAPER.series,
-      textStyle: { color: PAPER.text, fontFamily: 'Manrope Variable, system-ui, sans-serif' },
+      textStyle: { color: PAPER.text, fontFamily: 'Public Sans Variable, system-ui, sans-serif' },
       grid: { left: 56, right: 16, top: 40, bottom: 28 },
       tooltip: { trigger: 'axis' },
       legend: { top: 0, textStyle: { color: PAPER.text } },

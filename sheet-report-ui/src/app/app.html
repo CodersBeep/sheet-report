@@ -3,7 +3,7 @@
   <header class="app-header">
     <div class="header-content">
       <a routerLink="/" class="logo" aria-label="SheetReport home">
-        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 21.5V15m5.5 6.5V10.5M20 21.5v-4m3-3.5-3-3-5.5 5.5L9 12" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="6" fill="currentColor"/><path d="M9 21.5V15m5.5 6.5V10.5M20 21.5v-4m3-3.5-3-3-5.5 5.5L9 12" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>SheetReport</span>
       </a>
 
@@ -11,10 +11,10 @@
         <nav class="steps" aria-label="Report workflow">
           @for (s of steps(); track s.path; let i = $index) {
             @if (s.locked) {
-              <span class="step locked" aria-disabled="true" [title]="s.hint"><span class="num">{{ i + 1 }}</span>{{ s.label }}</span>
+              <span class="step locked" aria-disabled="true" [title]="s.hint"><span class="num">{{ i + 1 }}</span><span class="label">{{ s.label }}</span></span>
             } @else {
               <a class="step" [class.done]="s.done" [routerLink]="s.path" [queryParams]="s.query" routerLinkActive="active">
-                <span class="num">@if (s.done) { <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 6.3 5 8.8l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> } @else { {{ i + 1 }} }</span>{{ s.label }}
+                <span class="num">@if (s.done) { <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 6.3 5 8.8l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> } @else { {{ i + 1 }} }</span><span class="label">{{ s.label }}</span>
               </a>
             }
           }

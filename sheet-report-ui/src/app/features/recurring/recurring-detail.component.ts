@@ -53,11 +53,11 @@ const MAX_BYTES = 10 * 1024 * 1024;
             <li>
               <div>
                 <strong>{{ period(h.periodStart, h.periodEnd) || h.title }}</strong>
-                <small>Built {{ h.createdAt | date:'medium' }}
+                <small>Built {{ h.createdAt | date:'medium' }}.
                   @if (h.lastDelivery; as s) {
-                    · @if (s.status === 'SENT') { sent {{ s.sentAt | date:'mediumDate' }} to {{ s.recipients.join(', ') }} }
-                      @else if (s.status === 'PENDING') { sending to {{ s.recipients.join(', ') }}… }
-                      @else { not sent: {{ s.errorMessage }} }
+                    @if (s.status === 'SENT') { Sent {{ s.sentAt | date:'mediumDate' }} to {{ s.recipients.join(', ') }}. }
+                    @else if (s.status === 'PENDING') { Sending to {{ s.recipients.join(', ') }}… }
+                    @else { Not sent: {{ s.errorMessage }} }
                   }
                 </small>
               </div>
@@ -75,14 +75,15 @@ const MAX_BYTES = 10 * 1024 * 1024;
             @if (h.clients.length) {
               <li class="clients-row">
                 <details [open]="$first">
-                  <summary>{{ h.clients.length }} client {{ h.clients.length === 1 ? 'report' : 'reports' }} · {{ sentCount(h) }} sent</summary>
+                  <summary>{{ h.clients.length }} client {{ h.clients.length === 1 ? 'report' : 'reports' }}, {{ sentCount(h) }} sent
+                    @if (missingCount(h)) { <span class="marker">{{ missingCount(h) }} without emails</span> }</summary>
                   <ul class="rows sub">
                     @for (c of h.clients; track c.reportId) {
                       <li>
                         <div>
                           <strong>{{ c.name }}</strong>
-                          <small>@if (c.recipients.length) { {{ c.recipients.join(', ') }} } @else { <em>No recipients yet</em> }
-                            @if (c.lastDelivery?.status === 'FAILED') { · {{ c.lastDelivery?.errorMessage }} }</small>
+                          <small>@if (c.recipients.length) { {{ c.recipients.join(', ') }} } @else { No emails yet }</small>
+                          @if (c.lastDelivery?.status === 'FAILED') { <small class="err">{{ c.lastDelivery?.errorMessage }}</small> }
                         </div>
                         <span class="actions">
                           @if (c.lastDelivery; as s) { <span [class]="'status ' + s.status">{{ label(s.status) }}</span> }
@@ -221,6 +222,7 @@ export class RecurringDetailComponent implements OnInit {
   }
 
   sentCount(h: RecurringHistoryItem): number { return h.clients.filter(c => c.lastDelivery?.status === 'SENT').length; }
+  missingCount(h: RecurringHistoryItem): number { return h.clients.filter(c => c.recipients.length === 0).length; }
   anyRecipients(h: RecurringHistoryItem): boolean { return h.clients.some(c => c.recipients.length > 0); }
 
   sendToClients(h: RecurringHistoryItem): void {

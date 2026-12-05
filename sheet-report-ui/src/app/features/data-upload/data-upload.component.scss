@@ -1,15 +1,16 @@
 .upload { max-width: 720px; }
-.dropzone { position: relative; border: 2px dashed var(--surface-3); border-radius: 18px; background: var(--surface); padding: 3rem 1.5rem; display: grid; place-items: center; min-height: 260px; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
+.dropzone { position: relative; border: 1.5px dashed color-mix(in srgb, var(--text) 28%, var(--border)); border-radius: var(--radius); background: var(--surface); padding: 3rem 1.5rem; display: grid; place-items: center; min-height: 260px; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s;
   &:hover, &.dragging { border-color: var(--primary); background: var(--primary-soft); } &.dragging { box-shadow: 0 0 0 4px var(--primary-soft); } &.has-file { border-style: solid; border-color: var(--border); cursor: default; background: var(--surface); } }
+.dropzone.card { border-top-width: 1.5px; padding: 3rem 1.5rem; }
 .file-input { display: none; }
 .state { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
-.icon-circle { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); margin-bottom: .5rem; svg { width: 28px; height: 28px; } }
-.state-title { margin: 0; font-size: 1.05rem; font-weight: 700; } .link { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.icon-circle { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: transparent; border: 1.5px solid var(--border); color: var(--primary); margin-bottom: .5rem; svg { width: 28px; height: 28px; } }
+.state-title { margin: 0; font-size: var(--fs-lg); font-weight: 650; } .link { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .state-sub { margin: 0; color: var(--text-2); font-size: .85rem; }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--surface-3); border-top-color: var(--primary); animation: spin .8s linear infinite; margin-bottom: .5rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .file-card { display: flex; align-items: center; gap: 1rem; width: 100%; max-width: 480px; }
-.file-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); svg { width: 24px; height: 24px; } }
+.file-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius); background: var(--primary-soft); color: var(--primary); svg { width: 24px; height: 24px; } }
 .file-details { flex: 1; min-width: 0; display: flex; flex-direction: column; } .file-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .file-size { color: var(--text-2); font-size: .82rem; }
 .actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.25rem; flex-wrap: wrap; }
 .sample { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; flex-wrap: wrap; div { display: flex; flex-direction: column; gap: .1rem; } span { color: var(--text-2); font-size: .88rem; } }
