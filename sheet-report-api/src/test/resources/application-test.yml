@@ -23,6 +23,10 @@ spring:
       order: 10
 
 app:
+  auth:
+    require-verified-email: false
+  mail:
+    async: false
   export:
     worker-enabled: false
   billing:

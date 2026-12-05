@@ -1,0 +1,40 @@
+package com.sheetreport.mail;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+
+@Configuration
+public class MailConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(MailConfig.class);
+
+    @Bean
+    EmailSender emailSender(ObjectProvider<JavaMailSender> smtp,
+                            @Value("${app.mail.from:SheetReport <no-reply@localhost>}") String from,
+                            @Value("${app.mail.log-bodies:false}") boolean logBodies) {
+        JavaMailSender sender = smtp.getIfAvailable();
+        if (sender != null) {
+            return (to, subject, body) -> {
+                SimpleMailMessage m = new SimpleMailMessage();
+                m.setFrom(from);
+                m.setTo(to);
+                m.setSubject(subject);
+                m.setText(body);
+                sender.send(m);
+            };
+        }
+        log.warn("Email is not configured (set SPRING_MAIL_HOST and related settings): emails are NOT delivered. "
+                + "Verification and password-reset links will not reach users.");
+        return (to, subject, body) -> {
+            // Bodies contain live links, so they are only written to the log when explicitly enabled (development).
+            if (logBodies) log.info("[dev email] to={} subject={}\n{}", to, subject, body);
+            else log.warn("Email not sent (no mail server configured): subject={}", subject);
+        };
+    }
+}

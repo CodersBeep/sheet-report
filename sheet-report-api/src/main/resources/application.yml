@@ -25,6 +25,11 @@ server:
   port: 8080
 
 app:
+  public-url: ${APP_PUBLIC_URL:http://localhost:4200}
+  auth:
+    require-verified-email: ${APP_REQUIRE_VERIFIED_EMAIL:true}
+  mail:
+    from: ${APP_MAIL_FROM:SheetReport <no-reply@localhost>}
   upload:
     max-rows: 10000
     max-columns: 100

@@ -19,6 +19,11 @@ public class UserEntity {
     private String name;
     @Column(name = "password_hash")
     private String passwordHash;
+    @Column(name = "email_verified_at")
+    private OffsetDateTime emailVerifiedAt;
+    /** Bumped on password reset; tokens carry it, so older sessions stop working. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
     @Column(name = "updated_at", nullable = false)

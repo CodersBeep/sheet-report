@@ -42,6 +42,17 @@ PDFs are rendered with an installed Google Chrome (or Microsoft Edge). If neithe
 
 Upload a file, confirm what each column means, choose which columns are revenue and cost, build a report, preview it, and export a PDF. Every number is calculated from your data; skipped or odd cells are listed as warnings on the report. Layouts can be saved as templates, and past reports reopened from Templates & history.
 
+## Email (verification and password reset)
+
+New accounts must verify their email before creating reports, and anyone can reset a forgotten password by email. Links are single-use, verification links last 24 hours, reset links last 1 hour, and a reset signs out every existing session.
+
+Without a mail server the app still runs, but no email is delivered. In development (the `dev` profile) the links are printed to the API console instead, and email verification is not enforced. To send real email, set:
+
+- `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`: your SMTP provider (for example Amazon SES, Postmark or SendGrid SMTP).
+- `APP_MAIL_FROM`: the sender, e.g. `SheetReport <no-reply@yourdomain.com>`. Use a domain you have set up SPF, DKIM and DMARC for, or messages will land in spam.
+- `APP_PUBLIC_URL`: the web app's address, used in the links.
+- `APP_REQUIRE_VERIFIED_EMAIL=false` only if you want to turn the verification requirement off.
+
 ## Plans and billing
 
 Plans (Free 3 reports a month, Pro $9 for 50, Business $29 for 250) are defined in `sheet-report-api/.../billing/Plan.java` and enforced on the server; the pricing page reads them from the API. Free-plan PDFs carry a "Made with SheetReport" footer. PDFs are US Letter size with US number formatting.
@@ -66,7 +77,7 @@ Sign-in uses email and password with short-lived (12 hour) tokens. Every request
 
 ## Not built yet
 
-S3-compatible storage for generated PDFs (they are written to `sheet-report-api/data/exports`), OAuth/OIDC sign-in, password reset and email verification, team members per workspace, and deployment configuration.
+S3-compatible storage for generated PDFs (they are written to `sheet-report-api/data/exports`), OAuth/OIDC sign-in, team members per workspace, and deployment configuration.
 
 ## Tests
 

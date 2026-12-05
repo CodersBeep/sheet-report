@@ -38,3 +38,5 @@
   .app-main { padding: 1.25rem 1rem 2rem; }
   .public { gap: .6rem; a:not(.btn):first-child { display: none; } }
 }
+
+.verify-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: .6rem 1.5rem; background: var(--warn-soft); color: var(--text); border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); font-size: .88rem; strong { font-weight: 700; } .actions { display: inline-flex; gap: .4rem; } .err { color: var(--danger); flex-basis: 100%; text-align: center; } }

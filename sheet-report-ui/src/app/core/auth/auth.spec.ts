@@ -16,7 +16,7 @@ function setup(stored?: object) {
   installFakeStorage();
   if (stored) localStorage.setItem('sr.session', JSON.stringify(stored));
   TestBed.configureTestingModule({
-    providers: [provideRouter([{ path: 'login', children: [] }]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()]
+    providers: [provideRouter([{ path: 'login', children: [] }, { path: 'verify-email', children: [] }, { path: 'upload', children: [] }]), provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()]
   });
 }
 
@@ -75,5 +75,26 @@ describe('auth', () => {
     ctl.expectOne(`${API_URL}/auth/login`).flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(failed).toBe(true);
     expect(auth.signedIn()).toBe(true); // still holds the earlier session; only non-auth calls cause sign-out
+  });
+
+  it('a stale session does not bounce someone off a public page such as the verify link', async () => {
+    setup(session(tokenExpiringIn(3600)));
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/verify-email?token=abc');
+    const auth = TestBed.inject(AuthService);
+    TestBed.inject(HttpClient).get(`${API_URL}/auth/me`).subscribe({ error: () => undefined });
+    TestBed.inject(HttpTestingController).expectOne(`${API_URL}/auth/me`).flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.signedIn()).toBe(false);
+    expect(router.url.startsWith('/verify-email')).toBe(true); // stayed put
+
+    // ...but on an app page the same 401 does send them to sign in.
+    TestBed.resetTestingModule();
+    setup(session(tokenExpiringIn(3600)));
+    const router2 = TestBed.inject(Router);
+    await router2.navigateByUrl('/upload');
+    TestBed.inject(HttpClient).get(`${API_URL}/reports`).subscribe({ error: () => undefined });
+    TestBed.inject(HttpTestingController).expectOne(`${API_URL}/reports`).flush({}, { status: 401, statusText: 'Unauthorized' });
+    await new Promise(resolve => setTimeout(resolve, 20)); // let the redirect to /login settle
+    expect(router2.url.startsWith('/login')).toBe(true);
   });
 });

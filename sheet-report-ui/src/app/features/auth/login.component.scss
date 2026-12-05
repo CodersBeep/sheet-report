@@ -4,3 +4,4 @@
 .pitch ul { color: var(--text); padding-left: 1.2rem; line-height: 1.9; }
 .form { display: flex; flex-direction: column; gap: 1rem; h2 { margin: 0; } small { font-weight: 400; } }
 @media (max-width: 800px) { .auth { grid-template-columns: 1fr; gap: 1.5rem; margin-top: 1rem; } .pitch h1 { font-size: 1.8rem; } }
+.forgot { font-size: .85rem; font-weight: 600; align-self: flex-start; margin-top: -.4rem; }

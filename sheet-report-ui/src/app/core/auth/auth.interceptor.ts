@@ -12,8 +12,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authed = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   return next(authed).pipe(
     catchError((err: unknown) => {
-      const isAuthCall = req.url.startsWith(`${API_URL}/auth/`);
-      if (err instanceof HttpErrorResponse && err.status === 401 && !isAuthCall && auth.signedIn()) auth.logout();
+      // Only the public sign-in style calls are exempt: a 401 there means "wrong credentials", not "your session ended".
+      const isAuthCall = /\/auth\/(login|register|forgot-password|reset-password|verify-email)$/.test(req.url);
+      if (err instanceof HttpErrorResponse && err.status === 401 && !isAuthCall && auth.signedIn()) auth.logout(!auth.onPublicPage());
       return throwError(() => err);
     })
   );

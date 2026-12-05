@@ -19,10 +19,12 @@ public class ExportController {
     private final ReportService reportService;
     private final ExportStorage storage;
     private final com.sheetreport.auth.CurrentWorkspace workspace;
+    private final com.sheetreport.auth.EmailVerificationGuard verified;
 
     public ExportController(ExportService exportService, ReportService reportService, ExportStorage storage,
-                            com.sheetreport.auth.CurrentWorkspace workspace) {
+                            com.sheetreport.auth.CurrentWorkspace workspace, com.sheetreport.auth.EmailVerificationGuard verified) {
         this.workspace = workspace;
+        this.verified = verified;
         this.exportService = exportService;
         this.reportService = reportService;
         this.storage = storage;
@@ -38,6 +40,7 @@ public class ExportController {
 
     @PostMapping
     public ResponseEntity<Export> trigger(@RequestBody TriggerRequest req) {
+        verified.requireVerified();
         UUID ws = workspace.id();
         if (req.reportVersionId() == null || reportService.getReport(ws, req.reportVersionId().toString()) == null) {
             return ResponseEntity.notFound().build();

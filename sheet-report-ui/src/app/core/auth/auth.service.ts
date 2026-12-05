@@ -5,7 +5,7 @@ import { Observable, tap } from 'rxjs';
 import { API_URL } from '../api';
 import { WorkflowStore } from '../services/workflow.store';
 
-export interface Session { token: string; userId: string; email: string; name: string; workspaceId: string; }
+export interface Session { token: string; userId: string; email: string; name: string; workspaceId: string; emailVerified?: boolean; }
 
 const KEY = 'sr.session';
 
@@ -29,6 +29,25 @@ export class AuthService {
 
   register(email: string, name: string, password: string): Observable<Session> {
     return this.http.post<Session>(`${API_URL}/auth/register`, { email, name, password }).pipe(tap(s => this.set(s)));
+  }
+
+  /** Re-reads whether the email is verified (it changes in another tab or on another device). */
+  refresh(): void {
+    this.http.get<{ emailVerified: boolean }>(`${API_URL}/auth/me`).subscribe({
+      next: me => { const s = this._session(); if (s && s.emailVerified !== me.emailVerified) this.set({ ...s, emailVerified: me.emailVerified }); },
+      error: () => undefined // a rejected token is handled by the interceptor
+    });
+  }
+
+  verifyEmail(token: string): Observable<{ message: string }> { return this.http.post<{ message: string }>(`${API_URL}/auth/verify-email`, { token }); }
+  resendVerification(): Observable<{ message: string }> { return this.http.post<{ message: string }>(`${API_URL}/auth/resend-verification`, {}); }
+  forgotPassword(email: string): Observable<{ message: string }> { return this.http.post<{ message: string }>(`${API_URL}/auth/forgot-password`, { email }); }
+  resetPassword(token: string, password: string): Observable<{ message: string }> { return this.http.post<{ message: string }>(`${API_URL}/auth/reset-password`, { token, password }); }
+
+  /** Pages that work without signing in. A stale session must not bounce people away from them. */
+  onPublicPage(): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return ['/', '/login', '/forgot-password', '/reset-password', '/verify-email', '/terms', '/privacy'].includes(path);
   }
 
   /** Signs out and clears any dataset still held in this browser tab. */

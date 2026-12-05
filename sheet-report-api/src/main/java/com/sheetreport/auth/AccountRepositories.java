@@ -18,3 +18,8 @@ interface WorkspaceRepository extends JpaRepository<WorkspaceEntity, UUID> {
 interface MembershipRepository extends JpaRepository<MembershipEntity, MembershipEntity.Key> {
     List<MembershipEntity> findByUserId(UUID userId);
 }
+
+interface AuthTokenRepository extends JpaRepository<AuthTokenEntity, UUID> {
+    Optional<AuthTokenEntity> findByTokenHash(String tokenHash);
+    List<AuthTokenEntity> findByUserIdAndTypeAndUsedAtIsNull(UUID userId, String type);
+}

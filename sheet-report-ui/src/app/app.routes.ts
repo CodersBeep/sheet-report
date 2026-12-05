@@ -4,6 +4,9 @@ import { authGuard, publicOnlyGuard } from './core/auth/auth.guard';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [publicOnlyGuard], loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent) },
   { path: 'pricing', redirectTo: '' },
+  { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password.component').then(m => m.ForgotPasswordComponent) },
+  { path: 'reset-password', loadComponent: () => import('./features/auth/reset-password.component').then(m => m.ResetPasswordComponent) },
+  { path: 'verify-email', loadComponent: () => import('./features/auth/verify-email.component').then(m => m.VerifyEmailComponent) },
   { path: 'terms', data: { kind: 'terms' }, loadComponent: () => import('./features/legal/legal.component').then(m => m.LegalComponent) },
   { path: 'privacy', data: { kind: 'privacy' }, loadComponent: () => import('./features/legal/legal.component').then(m => m.LegalComponent) },
   { path: 'billing', canActivate: [authGuard], loadComponent: () => import('./features/billing/billing.component').then(m => m.BillingComponent) },

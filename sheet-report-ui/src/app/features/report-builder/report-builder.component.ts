@@ -1,5 +1,6 @@
 import { Component, effect, signal, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { apiError } from '../../core/api-error';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -165,7 +166,7 @@ export class ReportBuilderComponent {
           this.errorMessage.set('You have used all of this month\'s reports on your plan.');
           return;
         }
-        this.errorMessage.set('Could not save the report. Check the backend connection and try again.');
+        this.errorMessage.set(apiError(e, 'Could not save the report. Check the backend connection and try again.'));
       }
     });
   }

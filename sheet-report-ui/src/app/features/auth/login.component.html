@@ -20,6 +20,7 @@
       <input name="password" type="password" [(ngModel)]="password" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" required />
       @if (mode() === 'register') { <small>At least 10 characters.</small> }
     </label>
+    @if (mode() === 'login') { <a class="forgot" routerLink="/forgot-password">Forgot your password?</a> }
     <button class="btn primary" type="submit" [disabled]="busy()">{{ busy() ? 'Please wait…' : (mode() === 'login' ? 'Sign in' : 'Create account') }}</button>
     <button class="btn ghost" type="button" (click)="switchMode()">
       {{ mode() === 'login' ? 'New here? Create an account' : 'Already have an account? Sign in' }}

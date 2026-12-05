@@ -75,6 +75,7 @@ describe('App', () => {
     // The header's "reports used" chip fetches usage whenever someone is signed in.
     http.match(r => r.url.endsWith('/billing/usage')).forEach(r =>
       r.flush({ plan: 'FREE', planLabel: 'Free', used: 0, limit: 3, watermark: true, resetsOn: '2027-01-01' }));
+    http.match(r => r.url.endsWith('/auth/me')).forEach(r => r.flush({ emailVerified: true }));
     http.verify();
 
     page.querySelector<HTMLElement>('.bar a.btn')!.click();

@@ -9,6 +9,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -18,6 +24,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.UUID;
 
 @Configuration
 public class AuthConfig {
@@ -41,7 +48,20 @@ public class AuthConfig {
 
     @Bean JwtEncoder jwtEncoder(SecretKey key) { return new NimbusJwtEncoder(new ImmutableSecret<>(key)); }
 
-    @Bean JwtDecoder jwtDecoder(SecretKey key) { return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build(); }
+    /** Rejects tokens issued before the user's last password reset (or for users that no longer exist). */
+    @Bean JwtDecoder jwtDecoder(SecretKey key, UserRepository users) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        OAuth2TokenValidator<Jwt> session = jwt -> {
+            Object tv = jwt.getClaim("tv");
+            try {
+                UserEntity u = users.findById(UUID.fromString(jwt.getSubject())).orElse(null);
+                if (u != null && tv instanceof Number n && n.intValue() == u.getTokenVersion()) return OAuth2TokenValidatorResult.success();
+            } catch (IllegalArgumentException ignored) { /* malformed subject */ }
+            return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "The session is no longer valid.", null));
+        };
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), session));
+        return decoder;
+    }
 
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 }

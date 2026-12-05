@@ -1,0 +1,6 @@
+:host { display: block; }
+.auth-card { max-width: 440px; margin: 3rem auto; padding: 2rem; display: flex; flex-direction: column; gap: 1rem; h2 { margin: 0; } p { margin: 0; } form { display: flex; flex-direction: column; gap: 1rem; } }
+.muted { color: var(--text-2); line-height: 1.6; } .small { font-size: .85rem; }
+.back { font-size: .85rem; font-weight: 600; align-self: flex-start; }
+.link { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+small { font-weight: 400; color: var(--text-3); }

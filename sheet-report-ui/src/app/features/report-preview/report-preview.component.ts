@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReportService } from '../../core/services/report.service';
 import type { EChartsOption } from 'echarts';
+import { apiError } from '../../core/api-error';
 import { formatMetric } from '../../shared/format';
 import { EchartDirective } from '../../shared/echart.directive';
 import { ReportSection, ReportSpecification } from '../../shared/models/report.models';
@@ -68,7 +69,7 @@ export class ReportPreviewComponent implements OnInit {
     this.progress.set('Queued…');
     this.reportService.startExport(id).subscribe({
       next: e => this.pollExport(e.id, 0),
-      error: () => this.failExport('Could not start the PDF export. Is the server running?')
+      error: e => this.failExport(apiError(e, 'Could not start the PDF export. Is the server running?'))
     });
   }
 

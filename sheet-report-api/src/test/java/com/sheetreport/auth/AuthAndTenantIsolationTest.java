@@ -64,7 +64,9 @@ class AuthAndTenantIsolationTest {
         String unknown = json.writeValueAsString(java.util.Map.of("email", "ghost-" + UUID.randomUUID() + "@example.com", "password", PASSWORD));
         var a = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrongPw)).andExpect(status().isUnauthorized()).andReturn();
         var b = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(unknown)).andExpect(status().isUnauthorized()).andReturn();
-        assertEquals(a.getResponse().getErrorMessage(), b.getResponse().getErrorMessage()); // no account enumeration
+        String bodyA = a.getResponse().getContentAsString();
+        assertEquals("{\"error\":\"Invalid email or password.\"}", bodyA);
+        assertEquals(bodyA, b.getResponse().getContentAsString()); // no account enumeration
     }
 
     @Test void repeatedFailuresLockTheAccountOut() throws Exception {
