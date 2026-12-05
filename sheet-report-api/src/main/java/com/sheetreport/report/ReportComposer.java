@@ -136,6 +136,11 @@ public class ReportComposer {
                 buckets.put(b, sparse.getOrDefault(b, new ArrayList<>()));
             }
         }
+        // Monthly data (a P&L by month, every date on the 1st) covers its whole last month: November dated
+        // Nov 1 is all of November, not an unfinished month to compare with Oct 1.
+        if (max != null && !rowDates.isEmpty() && rowDates.values().stream().allMatch(d -> d.getDayOfMonth() == 1)) {
+            max = max.withDayOfMonth(max.lengthOfMonth());
+        }
         return new Period(col, g, buckets, dated, warnings, min, max, rowDates);
     }
 
@@ -540,18 +545,31 @@ public class ReportComposer {
             BigDecimal topValue = values.get(0);
             if (topValue == null || total.signum() <= 0 || topValue.signum() < 0) continue;
             String measure = s.getSeries().get(0).getName();
+            String span = spanOf(spec);
             List<String> kpiMoney = HtmlReportRenderer.kpiMoneyColumns(spec);
             String shown = MetricFormat.format(topValue, MoneyColumns.isMoney(measure, kpiMoney) ? unit : "");
             if (!MoneyColumns.isAdditive(measure, kpiMoney) || average) {
                 // A score, a rate or an average: name the highest, but a share of the sum would mean nothing.
                 boolean sayAverage = average && MoneyColumns.isAdditive(measure, kpiMoney);
-                return s.getLabels().get(0) + " had the highest " + (sayAverage ? "average " : "") + measure + ", at " + shown + ".";
+                return s.getLabels().get(0) + " had the highest " + (sayAverage ? "average " : "") + measure + span + ", at " + shown + ".";
             }
             BigDecimal share = topValue.multiply(HUNDRED).divide(total, 1, RoundingMode.HALF_UP);
-            return s.getLabels().get(0) + " was the largest " + inSentence(s.getGroupBy()) + ", at "
+            return s.getLabels().get(0) + " was the largest " + inSentence(s.getGroupBy()) + span + ", at "
                     + shown + " (" + MetricFormat.format(share, "%") + " of the total).";
         }
         return null;
+    }
+
+    /**
+     * " over Jan–Nov 2026" when the report spans more than one month, so a full-range total is not read as the
+     * latest month's figure that the sentence before it gives.
+     */
+    private static String spanOf(ReportSpecification spec) {
+        if (spec.getPeriodStart() == null || spec.getPeriodEnd() == null) return "";
+        LocalDate a = LocalDate.parse(spec.getPeriodStart()), b = LocalDate.parse(spec.getPeriodEnd());
+        if (a.getYear() == b.getYear() && a.getMonth() == b.getMonth()) return "";
+        String label = ReportTitle.label(spec.getPeriodStart(), spec.getPeriodEnd());
+        return label == null || label.isBlank() ? "" : " over " + label;
     }
 
     /** A column name inside a sentence: "Region" becomes "region", but an acronym such as "SKU" stays as written. */
