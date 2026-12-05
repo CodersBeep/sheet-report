@@ -1,6 +1,7 @@
 package com.sheetreport.analytics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sheetreport.common.DataTable;
 import java.math.BigDecimal;
@@ -33,12 +34,12 @@ public class AnalyticsServiceTest {
         MetricResult revenue = findMetric(results, "Total Revenue");
         MetricResult netProfit = findMetric(results, "Revenue less expenses");
         MetricResult margin = findMetric(results, "Margin");
-        MetricResult growth = findMetric(results, "Growth");
 
         assertEquals(0, new BigDecimal("845000").compareTo(revenue.getValue()));
         assertEquals(0, new BigDecimal("400000").compareTo(netProfit.getValue()));
         assertEquals(0, new BigDecimal("47.34").compareTo(margin.getValue()));
-        assertEquals(0, new BigDecimal("175.00").compareTo(growth.getValue()));
+        assertTrue(results.stream().noneMatch(m -> m.getName().startsWith("Growth")), "row-order growth must not be produced");
+        assertEquals(4, results.size());
     }
 
     private MetricResult findMetric(List<MetricResult> results, String name) {

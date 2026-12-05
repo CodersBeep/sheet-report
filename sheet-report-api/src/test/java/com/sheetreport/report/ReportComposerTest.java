@@ -16,14 +16,14 @@ class ReportComposerTest {
         String[] m = {"Jan", "Feb", "Mar", "Apr", "May", "Jun"};
         List<Map<String, Object>> rows = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
-            rows.add(new LinkedHashMap<>(Map.of("Month", m[i], "Revenue", d[i][0], "Expenses", d[i][1])));
+            rows.add(new LinkedHashMap<>(Map.of("Date", "2026-0" + (i + 1) + "-15", "Month", m[i], "Revenue", d[i][0], "Expenses", d[i][1])));
         }
         return DataTable.builder().rows(rows).build();
     }
 
     @Test
     void matchesArchitectureExampleKpisAndChart() {
-        var spec = ReportSpecification.builder().title("T").currency("INR").sections(List.of(
+        var spec = ReportSpecification.builder().title("T").currency("INR").periodColumn("Date").sections(List.of(
                 ReportSpecification.Section.builder().type("kpi").title("K").revenueColumn("Revenue").costColumn("Expenses").build(),
                 ReportSpecification.Section.builder().type("chart").title("C").chartType("line").dataPoints(List.of("Month", "Revenue", "Expenses")).build(),
                 ReportSpecification.Section.builder().type("summary").title("S").build())).build();
@@ -34,12 +34,15 @@ class ReportComposerTest {
         assertEquals(0, new BigDecimal("845000").compareTo(metrics.get(0).getValue()));
         assertEquals(0, new BigDecimal("400000").compareTo(metrics.get(2).getValue()));
         assertEquals(0, new BigDecimal("47.34").compareTo(metrics.get(3).getValue()));
+        assertEquals("Growth (first to last month)", metrics.get(4).getName());
         assertEquals(0, new BigDecimal("175.00").compareTo(metrics.get(4).getValue()));
+        assertEquals("2026-01-15", out.getPeriodStart());
+        assertEquals("2026-06-15", out.getPeriodEnd());
 
         var chart = out.getSections().get(1);
         assertEquals(List.of("Jan", "Feb", "Mar", "Apr", "May", "Jun"), chart.getLabels());
         assertEquals(2, chart.getSeries().size());
-        assertTrue(out.getSections().get(2).getText().contains("Revenue less expenses"));
+        assertTrue(out.getSections().get(2).getText().contains("400,000 (a 47.34% margin)"));
 
         String html = new ReportService().toHtml(out);
         assertTrue(html.contains("845,000"));
@@ -109,5 +112,13 @@ class ReportComposerTest {
         assertEquals(0, new BigDecimal("60").compareTo(sec.getMetrics().get(2).getValue()));  // 100 - 40, complete rows only
         assertEquals(0, new BigDecimal("60.00").compareTo(sec.getMetrics().get(3).getValue())); // margin 60/100
         assertTrue(sec.getWarnings().stream().anyMatch(w -> w.contains("only one of")));
+    }
+
+    @Test
+    void rowOrderGrowthIsGoneWithoutAPeriodColumn() {
+        var out = new ReportComposer(new AnalyticsService()).compose(
+                kpi(ReportSpecification.Section.builder().revenueColumn("Amount").costColumn("Cost")), rows(100, 40, 300, 80));
+        assertTrue(out.getSections().get(0).getMetrics().stream().noneMatch(m -> m.getName().startsWith("Growth")));
+        assertNull(out.getPeriodStart());
     }
 }

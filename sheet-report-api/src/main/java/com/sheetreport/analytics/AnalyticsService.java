@@ -29,7 +29,7 @@ public class AnalyticsService {
         return calculateBasicMetrics(table, revenueCol, expenseCol, "INR");
     }
 
-    /** expenseCol may be null: then only revenue total and growth are produced. unit may be blank. */
+    /** expenseCol may be null: then only the revenue total is produced. Growth is never produced here: it needs a period column (see ReportComposer). unit may be blank. */
     public List<MetricResult> calculateBasicMetrics(com.sheetreport.common.DataTable table, String revenueCol, String expenseCol, String unit) {
         String u = unit == null ? "" : unit;
         List<MetricResult> results = new ArrayList<>();
@@ -40,8 +40,6 @@ public class AnalyticsService {
         // Revenue less expenses and margin only use rows where both values exist, so a missing cost is never read as zero.
         java.math.BigDecimal pairedRevenue = java.math.BigDecimal.ZERO;
         java.math.BigDecimal pairedExpenses = java.math.BigDecimal.ZERO;
-        java.math.BigDecimal firstRevenue = null;
-        java.math.BigDecimal lastRevenue = null;
 
         for (java.util.Map<String, Object> row : table.getRows()) {
             java.math.BigDecimal rev = toBigDecimal(row.get(revenueCol));
@@ -49,8 +47,6 @@ public class AnalyticsService {
 
             if (rev != null) {
                 totalRevenue = totalRevenue.add(rev);
-                if (firstRevenue == null) firstRevenue = rev;
-                lastRevenue = rev;
             }
             if (exp != null) {
                 totalExpenses = totalExpenses.add(exp);
@@ -73,13 +69,6 @@ public class AnalyticsService {
             java.math.BigDecimal margin = netProfit.multiply(new java.math.BigDecimal("100"))
                     .divide(pairedRevenue, 2, java.math.RoundingMode.HALF_UP);
             results.add(MetricResult.builder().name("Margin").value(margin).unit("%").build());
-        }
-
-        if (firstRevenue != null && firstRevenue.compareTo(java.math.BigDecimal.ZERO) > 0) {
-            java.math.BigDecimal growth = lastRevenue.subtract(firstRevenue)
-                    .multiply(new java.math.BigDecimal("100"))
-                    .divide(firstRevenue, 2, java.math.RoundingMode.HALF_UP);
-            results.add(MetricResult.builder().name("Growth").value(growth).unit("%").build());
         }
 
         return results;
