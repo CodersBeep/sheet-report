@@ -1,0 +1,13 @@
+<div class="branding">
+  <label>Logo URL <input [(ngModel)]="config().logoUrl" /></label>
+  <label>Primary Color <input type="color" [(ngModel)]="config().primaryColor" /></label>
+  <label>Secondary Color <input type="color" [(ngModel)]="config().secondaryColor" /></label>
+  <label>Font Family <input [(ngModel)]="config().fontFamily" /></label>
+  <label>Theme
+    <select [(ngModel)]="config().themeName">
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
+  <button (click)="save()">Save</button>
+</div>

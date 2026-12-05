@@ -1,0 +1,333 @@
+.mapping-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.mapping-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  .title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 0.5rem 0;
+  }
+
+  .subtitle {
+    font-size: 1rem;
+    color: #64748b;
+    margin: 0;
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 0.75rem;
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.5rem 1rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      min-width: 70px;
+
+      .stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1e293b;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      &.modified .stat-value {
+        color: #2563eb;
+      }
+    }
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+
+  .search-input {
+    padding: 0.625rem 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    flex: 1;
+    min-width: 200px;
+    max-width: 300px;
+    outline: none;
+    transition: border-color 0.2s;
+
+    &:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+  }
+
+  .filter-group {
+    display: flex;
+    gap: 0.5rem;
+
+    .filter-btn {
+      padding: 0.5rem 1rem;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover {
+        border-color: #94a3b8;
+      }
+
+      &.active {
+        background: #2563eb;
+        color: #ffffff;
+        border-color: #2563eb;
+      }
+    }
+  }
+
+  .btn-outline {
+    margin-left: auto;
+  }
+}
+
+.table-wrapper {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow-x: auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.mapping-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th, td {
+    padding: 0.875rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  th {
+    background: #f8fafc;
+    font-weight: 600;
+    color: #475569;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  tbody tr {
+    transition: background-color 0.15s;
+
+    &:hover {
+      background: #f8fafc;
+    }
+
+    &.modified {
+      background: #eff6ff;
+    }
+  }
+
+  .col-name {
+    .name-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .col-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: #ffffff;
+
+        &.dim {
+          background: #6366f1;
+        }
+
+        &.meas {
+          background: #10b981;
+        }
+      }
+
+      .col-text {
+        font-weight: 500;
+        color: #1e293b;
+      }
+    }
+  }
+
+  .col-type {
+    .type-badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+
+      &.currency { background: #dcfce7; color: #166534; }
+      &.date { background: #fef9c3; color: #854d0e; }
+      &.number { background: #dbeafe; color: #1e40af; }
+      &.text { background: #f1f5f9; color: #475569; }
+    }
+  }
+
+  .col-missing {
+    text-align: center;
+
+    .missing-pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      background: #fef3c7;
+      color: #92400e;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .missing-zero {
+      color: #94a3b8;
+    }
+  }
+
+  .col-role {
+    .role-toggle-group {
+      display: flex;
+      gap: 0.25rem;
+
+      .role-btn {
+        width: 32px;
+        height: 32px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #64748b;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+
+        &:hover {
+          border-color: #94a3b8;
+        }
+
+        &.active {
+          background: #2563eb;
+          color: #ffffff;
+          border-color: #2563eb;
+        }
+      }
+    }
+  }
+
+  .col-meaning {
+    min-width: 220px;
+
+    .meaning-select {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      background: #ffffff;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+
+      &:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      }
+    }
+  }
+}
+
+.empty-state {
+  padding: 3rem;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.data-preview {
+  margin-top: 2rem;
+
+  h3 { margin: 0 0 0.25rem; color: #0f172a; }
+  p { margin: 0 0 1rem; color: #64748b; }
+  td { min-width: 120px; max-width: 320px; overflow-wrap: anywhere; }
+}
+
+.mapping-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.925rem;
+    font-weight: 600;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+
+    &.btn-secondary {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #475569;
+
+      &:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+      }
+    }
+
+    &.btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+
+      &:hover {
+        background: #1d4ed8;
+      }
+    }
+
+    .btn-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}

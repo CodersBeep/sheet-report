@@ -1,0 +1,12 @@
+<div class="preview" *ngIf="specSignal(); else empty">
+  <button type="button" [disabled]="downloading()" (click)="downloadPdf()">{{ downloading() ? 'Generating PDF...' : 'Download PDF' }}</button>
+  @if (errorMessage()) { <p role="alert">{{ errorMessage() }}</p> }
+  <h1>{{ specSignal()!.title }}</h1>
+  <div *ngFor="let s of specSignal()!.sections" class="section">
+    <h3>{{ s.title }}</h3>
+    <div *ngIf="s.type === 'kpi'" class="kpi">{{ s.dataPoints | json }}</div>
+    <div *ngIf="s.type === 'chart'" class="chart">[Chart: {{ s.chartType }}] {{ s.dataPoints | json }}</div>
+    <div *ngIf="s.type === 'summary'" class="summary">{{ s.dataPoints | json }}</div>
+  </div>
+</div>
+<ng-template #empty><p>{{ errorMessage() || 'No report selected.' }}</p></ng-template>

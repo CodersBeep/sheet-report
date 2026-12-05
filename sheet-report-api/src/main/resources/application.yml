@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: sheet-report-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/sheetreport
+    username: devuser
+    password: devpassword
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080

@@ -1,0 +1,27 @@
+<div class="templates-container">
+  <h2>Templates</h2>
+  <div class="card">
+    <h3>Save Current Report as Template</h3>
+    <div class="form-group">
+      <label>Template Name</label>
+      <input type="text" [(ngModel)]="name" placeholder="Enter template name" />
+    </div>
+    <button class="btn-primary" (click)="saveTemplate({})" [disabled]="!name()">Save Template</button>
+  </div>
+
+  <div class="card">
+    <h3>Saved Templates</h3>
+    @if (templates().length === 0) {
+      <p class="empty">No templates saved yet.</p>
+    } @else {
+      <ul class="template-list">
+        @for (t of templates(); track t.id) {
+          <li>
+            <span>{{ t.name }}</span>
+            <button class="btn-secondary" (click)="loadTemplate(t.id)">Load</button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

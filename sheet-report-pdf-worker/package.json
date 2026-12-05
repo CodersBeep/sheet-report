@@ -1,0 +1,13 @@
+{
+  "name": "sheet-report-pdf-worker",
+  "version": "1.0.0",
+  "description": "Playwright PDF rendering worker for SheetReport",
+  "main": "render.js",
+  "scripts": {
+    "install": "npm install && npx playwright install chromium",
+    "render": "node render.js"
+  },
+  "dependencies": {
+    "playwright": "^1.45.0"
+  }
+}

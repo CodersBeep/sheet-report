@@ -1,0 +1,106 @@
+<div class="upload-container">
+  <header class="upload-header">
+    <h2 class="title">Upload Dataset</h2>
+    <p class="subtitle">Upload your CSV or Excel spreadsheet to start analysis & reporting.</p>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <div
+    class="dropzone"
+    [class.dragging]="isDragging()"
+    [class.has-file]="selectedFile() !== null"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+    (click)="fileInput.click()"
+    tabindex="0"
+    role="button"
+    aria-label="Upload file drop area"
+    (keydown.enter)="fileInput.click()"
+    (keydown.space)="fileInput.click()"
+  >
+    <input
+      #fileInput
+      type="file"
+      accept=".csv, .xlsx, .xls"
+      class="file-input"
+      (change)="onFileSelected($event)"
+    />
+
+    @if (!selectedFile() && !isLoading()) {
+      <div class="dropzone-content">
+        <div class="icon-circle">
+          <svg class="cloud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="prompt-main">
+          <span class="highlight">Click to upload</span> or drag and drop
+        </p>
+        <p class="prompt-sub">Supports CSV, XLSX, or XLS files (up to 50MB)</p>
+      </div>
+    }
+
+    @if (selectedFile() && !isLoading()) {
+      <div class="file-card" (click)="$event.stopPropagation()">
+        <div class="file-icon-box">
+          <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <div class="file-details">
+          <span class="file-name">{{ selectedFile()?.name }}</span>
+          <span class="file-size">{{ formatFileSize(selectedFile()?.size || 0) }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn-icon-remove"
+          (click)="clearSelection()"
+          title="Remove file"
+          aria-label="Remove selected file"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    }
+
+    @if (isLoading()) {
+      <div class="loading-box" (click)="$event.stopPropagation()">
+        <div class="spinner" role="status" aria-label="Loading"></div>
+        <p class="loading-status">{{ statusMessage() }}</p>
+      </div>
+    }
+  </div>
+
+  @if (selectedFile() && !isLoading()) {
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" (click)="clearSelection()">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="uploadAndAnalyze()">
+        Continue to Data Profiling
+        <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </div>
+  }
+</div>

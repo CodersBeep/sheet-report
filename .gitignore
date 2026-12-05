@@ -1,0 +1,11 @@
+.DS_Store
+**/node_modules/
+**/dist/
+**/target/
+**/.angular/
+**/coverage/
+**/out-tsc/
+*.log
+.env
+.env.*
+!.env.example

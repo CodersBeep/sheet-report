@@ -1,0 +1,31 @@
+<div class="builder">
+  <input [(ngModel)]="spec().title" placeholder="Report title" />
+  <div class="actions">
+    <button (click)="addSection('kpi')">+ KPI</button>
+    <button (click)="addSection('chart')">+ Chart</button>
+    <button (click)="addSection('summary')">+ Summary</button>
+  </div>
+  <ul>
+    <li *ngFor="let s of spec().sections; let i = index"
+        draggable="true"
+        (dragstart)="onDragStart(i)"
+        (dragover)="$event.preventDefault()"
+        (drop)="onDrop(i)">
+      {{ s.type }} - {{ s.title }}
+      @if (s.type !== 'summary' && mappings.length) {
+        <label>
+          Columns
+          <select multiple [value]="s.dataPoints" (change)="setSectionColumns(i, $event)">
+            @for (mapping of mappings; track mapping.columnName) {
+              <option [value]="mapping.columnName" [selected]="s.dataPoints.includes(mapping.columnName)">{{ mapping.columnName }}</option>
+            }
+          </select>
+        </label>
+      }
+      <button (click)="removeSection(i)">x</button>
+    </li>
+  </ul>
+  <pre>{{ spec() | json }}</pre>
+  @if (errorMessage()) { <p role="alert">{{ errorMessage() }}</p> }
+  <button type="button" [disabled]="isSaving()" (click)="saveAndPreview()">Save and preview</button>
+</div>

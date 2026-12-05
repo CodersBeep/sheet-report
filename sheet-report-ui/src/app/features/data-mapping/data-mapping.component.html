@@ -1,0 +1,160 @@
+<div class="mapping-container">
+  <header class="mapping-header">
+    <div class="header-info">
+      <h2 class="title">Confirm Column Mapping</h2>
+      <p class="subtitle">
+        Review and adjust the inferred business meaning for each column in
+        <strong>{{ fileName }}</strong>
+      </p>
+    </div>
+    <div class="header-stats">
+      <div class="stat-chip">
+        <span class="stat-value">{{ totalRows }}</span>
+        <span class="stat-label">Rows</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-value">{{ totalColumns }}</span>
+        <span class="stat-label">Columns</span>
+      </div>
+      <div class="stat-chip modified">
+        <span class="stat-value">{{ modifiedCount() }}</span>
+        <span class="stat-label">Modified</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search columns..."
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+    />
+
+    <div class="filter-group">
+      <button class="filter-btn" [class.active]="filterRole() === 'ALL'" (click)="setFilter('ALL')">All</button>
+      <button class="filter-btn" [class.active]="filterRole() === 'DIMENSION'" (click)="setFilter('DIMENSION')">Dimensions</button>
+      <button class="filter-btn" [class.active]="filterRole() === 'MEASURE'" (click)="setFilter('MEASURE')">Measures</button>
+      <button class="filter-btn" [class.active]="filterRole() === 'MODIFIED'" (click)="setFilter('MODIFIED')">Modified</button>
+    </div>
+
+    <button type="button" class="btn btn-outline" (click)="autoFixDefaults()">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      Auto-Suggest
+    </button>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="mapping-table" role="table" aria-label="Column mapping table">
+      <thead>
+        <tr>
+          <th scope="col">Column Name</th>
+          <th scope="col">Data Type</th>
+          <th scope="col">Missing</th>
+          <th scope="col">Duplicates</th>
+          <th scope="col">Role</th>
+          <th scope="col">Business Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (mapping of filteredMappings(); track mapping.columnName) {
+          <tr [class.modified]="mapping.userModified">
+            <td class="col-name">
+              <div class="name-wrapper">
+                <span class="col-icon" [class.dim]="mapping.isDimension" [class.meas]="mapping.isMeasure">
+                  {{ mapping.isDimension ? 'D' : 'M' }}
+                </span>
+                <span class="col-text">{{ mapping.columnName }}</span>
+              </div>
+            </td>
+            <td class="col-type">
+              <span class="type-badge" [class]="mapping.dataType.toLowerCase()">
+                {{ mapping.dataType }}
+              </span>
+            </td>
+            <td class="col-missing">
+              @if (mapping.missingCount > 0) {
+                <span class="missing-pill">{{ mapping.missingCount }}</span>
+              } @else {
+                <span class="missing-zero">0</span>
+              }
+            </td>
+            <td class="col-missing">{{ mapping.duplicateCount }}</td>
+            <td class="col-role">
+              <div class="role-toggle-group">
+                <button
+                  type="button"
+                  class="role-btn"
+                  [class.active]="mapping.isDimension"
+                  (click)="toggleDimension(mapping.columnName)"
+                  aria-label="Toggle dimension"
+                >D</button>
+                <button
+                  type="button"
+                  class="role-btn"
+                  [class.active]="mapping.isMeasure"
+                  (click)="toggleMeasure(mapping.columnName)"
+                  aria-label="Toggle measure"
+                >M</button>
+              </div>
+            </td>
+            <td class="col-meaning">
+              <select
+                class="meaning-select"
+                [ngModel]="mapping.businessMeaning"
+                (ngModelChange)="updateBusinessMeaning(mapping.columnName, $event)"
+                aria-label="Business meaning for {{ mapping.columnName }}"
+              >
+                @for (meaning of businessMeanings; track meaning) {
+                  <option [value]="meaning">{{ meaning }}</option>
+                }
+              </select>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (filteredMappings().length === 0) {
+      <div class="empty-state">
+        <p>No columns match your filters.</p>
+      </div>
+    }
+  </div>
+
+  @if (previewHeaders.length) {
+    <section class="data-preview" aria-label="Uploaded data preview">
+      <h3>Data preview</h3>
+      <p>First {{ previewRows.length }} of {{ totalRows }} rows</p>
+      <div class="table-wrapper">
+        <table class="mapping-table">
+          <thead><tr>@for (header of previewHeaders; track $index) { <th scope="col">{{ header }}</th> }</tr></thead>
+          <tbody>
+            @for (row of previewRows; track $index) {
+              <tr>@for (header of previewHeaders; track $index) { <td>{{ displayCell(row[header]) }}</td> }</tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <footer class="mapping-footer">
+    <button type="button" class="btn btn-secondary" routerLink="/upload">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="19" y1="12" x2="5" y2="12"/>
+        <polyline points="12 19 5 12 12 5"/>
+      </svg>
+      Back to Upload
+    </button>
+    <button type="button" class="btn btn-primary" (click)="confirmMappings()">
+      Confirm Mappings
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </button>
+  </footer>
+</div>
