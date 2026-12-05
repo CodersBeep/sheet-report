@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class PdfRenderService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PdfRenderService.class);
+
     /** Failure with a message safe to show users. Not retryable when the cause won't change on retry. */
     public static class RenderException extends RuntimeException {
         private final boolean retryable;
@@ -22,6 +24,8 @@ public class PdfRenderService {
     private final String script;
     private final long timeoutSeconds;
 
+    // @Autowired: with two constructors Spring would otherwise pick the no-argument one and ignore these settings.
+    @org.springframework.beans.factory.annotation.Autowired
     public PdfRenderService(@Value("${app.export.worker-script:../sheet-report-pdf-worker/render.js}") String script,
                             @Value("${app.export.timeout-seconds:90}") long timeoutSeconds) {
         this.script = script;
@@ -48,10 +52,11 @@ public class PdfRenderService {
                 p.destroyForcibly();
                 throw new RenderException("PDF rendering timed out after " + timeoutSeconds + " seconds.", true);
             }
-            String log = out.get(5, TimeUnit.SECONDS).trim();
+            String output = out.get(5, TimeUnit.SECONDS).trim();
             int code = p.exitValue();
-            if (code == 3) throw new RenderException(lastLine(log, "No browser available for PDF rendering."), false);
-            if (code != 0) throw new RenderException(lastLine(log, "PDF rendering failed (exit code " + code + ")."), true);
+            if (code != 0) log.warn("PDF worker exited with code {}. Output:\n{}", code, output.length() > 4000 ? output.substring(output.length() - 4000) : output);
+            if (code == 3) throw new RenderException(lastLine(output, "No browser available for PDF rendering."), false);
+            if (code != 0) throw new RenderException(lastLine(output, "PDF rendering failed (exit code " + code + ")."), true);
             return outputPdfPath.toFile();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/target
+**/.angular
+**/coverage
+.git
+.idea
+.claude
+.env
+.env.*
+test-data
+sheet-report-api/data

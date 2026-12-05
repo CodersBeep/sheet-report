@@ -1,0 +1,34 @@
+# Production. Every value without a default must be set, or the API refuses to start (no silent dev fallbacks).
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    show-sql: false
+    open-in-view: false
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  shutdown: graceful
+  # Behind the Caddy proxy: trust its X-Forwarded-* headers for scheme and client address.
+  forward-headers-strategy: native
+
+app:
+  public-url: ${APP_PUBLIC_URL}
+  auth:
+    jwt-secret: ${APP_AUTH_JWT_SECRET}
+    require-verified-email: ${APP_REQUIRE_VERIFIED_EMAIL:true}
+  cors:
+    allowed-origins: ${APP_PUBLIC_URL}
+  mail:
+    log-bodies: false
+  export:
+    dir: ${APP_EXPORT_DIR:/data/exports}
+    worker-script: ${APP_EXPORT_WORKER_SCRIPT:/app/pdf-worker/render.js}
+
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN

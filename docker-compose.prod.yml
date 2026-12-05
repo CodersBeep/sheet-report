@@ -1,0 +1,74 @@
+# Production: the database, the API (with PDF export) and the web front (Caddy, HTTPS).
+#   cp .env.example .env   # fill it in
+#   docker compose -f docker-compose.prod.yml up -d --build
+# See docs/DEPLOY.md.
+name: sheetreport
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sheetreport
+      POSTGRES_USER: ${DB_USER:-sheetreport}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d sheetreport"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No published port: only the API can reach the database.
+
+  api:
+    build:
+      context: .
+      dockerfile: sheet-report-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/sheetreport
+      DATABASE_USERNAME: ${DB_USER:-sheetreport}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Set APP_PUBLIC_URL in .env}
+      APP_AUTH_JWT_SECRET: ${APP_AUTH_JWT_SECRET:?Set APP_AUTH_JWT_SECRET in .env}
+      APP_REQUIRE_VERIFIED_EMAIL: ${APP_REQUIRE_VERIFIED_EMAIL:-true}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-}
+      SPRING_MAIL_HOST: ${SMTP_HOST:-}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_PRO: ${STRIPE_PRICE_PRO:-}
+      STRIPE_PRICE_BUSINESS: ${STRIPE_PRICE_BUSINESS:-}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - exports:/data/exports
+    # No published port: reached through the web front at /api.
+
+  web:
+    build: ./sheet-report-ui
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy_data:/data      # HTTPS certificates: keep this volume
+      - caddy_config:/config
+
+volumes:
+  db_data:
+  exports:
+  caddy_data:
+  caddy_config:

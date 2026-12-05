@@ -17,8 +17,8 @@ Nobody outside the project has used the app yet. This decides what gets built ne
 
 ## Track B: launch setup (can take money)
 
-- [ ] Deploy: Docker images, a VPS, a TLS reverse proxy and a domain. The longest item; start here.
-- [ ] Production settings: `APP_AUTH_JWT_SECRET`, `APP_CORS_ALLOWED_ORIGINS`, database credentials, `APP_PUBLIC_URL`.
+- [x] Deployment-ready: Docker images, production Compose file with Caddy (automatic HTTPS), production profile that refuses unsafe defaults, backups script. See `docs/DEPLOY.md`. Tested locally end to end, including PDF export in the container.
+- [ ] Pick a VPS and a domain, fill in `.env`, and run it (`docs/DEPLOY.md`).
 - [ ] Email: an SMTP provider (SES, Postmark or SendGrid) and SPF, DKIM and DMARC for the sending domain. Until then, emails (reports, reminders, verification) only go to the API log in dev.
 - [ ] Stripe: run a test-mode checkout end to end first (never done), then create the live prices and register the webhook.
 - [ ] Storage: move generated PDFs from `sheet-report-api/data/exports` to S3-compatible private storage, with short-lived signed downloads.
