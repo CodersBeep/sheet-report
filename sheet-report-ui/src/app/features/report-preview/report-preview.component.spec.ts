@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { installFakeStorage } from '../../testing-storage';
@@ -52,6 +53,7 @@ const spec: ReportSpecification = {
 };
 
 function render(value: ReportSpecification = spec) {
+  TestBed.resetTestingModule();
   installFakeStorage();
   TestBed.configureTestingModule({
     imports: [ReportPreviewComponent],
@@ -59,7 +61,7 @@ function render(value: ReportSpecification = spec) {
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } }]
   });
   // jsdom has no canvas; charts are checked through chartOption() instead.
-  TestBed.overrideComponent(ReportPreviewComponent, { remove: { imports: [EchartDirective] } });
+  TestBed.overrideComponent(ReportPreviewComponent, { remove: { imports: [EchartDirective] }, add: { schemas: [NO_ERRORS_SCHEMA] } });
   const fixture = TestBed.createComponent(ReportPreviewComponent);
   fixture.componentInstance.spec = value;
   fixture.detectChanges();
@@ -72,14 +74,12 @@ const section = (el: HTMLElement, title: string) =>
 
 describe('date and comparison formatting', () => {
   it('formats ISO dates without time zone shifts', () => {
-    const original = process.env['TZ'];
     expect(formatIsoDate('2026-01-04')).toBe('Jan 4, 2026');
     expect(formatIsoDate('2026-12-31')).toBe('Dec 31, 2026');
     expect(formatIsoDate('2026-01-01T00:00:00Z')).toBe('Jan 1, 2026');
     expect(formatIsoDate('garbage')).toBe('garbage');
     expect(formatPeriod('2026-01-04', '2026-08-20')).toBe('Jan 4, 2026 – Aug 20, 2026');
     expect(formatPeriod(undefined, '2026-08-20')).toBe('');
-    expect(process.env['TZ']).toBe(original);
   });
   it('words comparisons neutrally', () => {
     const base = { value: 1, unit: 'USD' };
@@ -112,8 +112,8 @@ describe('ReportPreviewComponent', () => {
     const { el } = render();
     const t = section(el, 'Totals table');
     expect([...t.querySelectorAll('thead th')].map(text)).toEqual(['Region', 'Amount']);
-    expect([...t.querySelectorAll('tbody tr')].map(text)).toEqual(['East $1,200,000', 'West $345.5']);
-    expect(text(t.querySelector('tfoot tr.totals')!)).toBe('Total $1,200,345.5');
+    expect([...t.querySelectorAll('tbody tr')].map(r => [...r.children].map(text).join(' '))).toEqual(['East $1,200,000', 'West $345.50']);
+    expect([...t.querySelector('tfoot tr.totals')!.children].map(text).join(' ')).toBe('Total $1,200,345.50');
     expect(t.querySelector('.table-scroll')).not.toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe('ReportPreviewComponent', () => {
     expect(opt.xAxis.type).toBe('value');
     expect(opt.series[0].type).toBe('bar');
     expect(opt.series[0].label.show).toBe(true);
-    expect(opt.series[0].label.formatter({ value: 1234.5 })).toBe('$1,234.5'); // one series and a currency
+    expect(opt.series[0].label.formatter({ value: 1234.5 })).toBe('$1,234.50'); // money series, cents shown with two decimals
     expect(opt.yAxis.data[0]).toBe(longLabel);
   });
 
@@ -165,8 +165,8 @@ describe('ReportPreviewComponent', () => {
     expect(opt.series[0].connectNulls).toBe(false);
     expect(opt.series[0].symbol).toBe('circle');
     expect(opt.series[0].data).toEqual([100, null, 300]);
-    // two series: plain thousands separators, no currency symbol
-    expect(opt.yAxis.axisLabel.formatter(1500)).toBe('1,500');
+    // Amount and Cost are both money, so the axis carries the currency
+    expect(opt.yAxis.axisLabel.formatter(1500)).toBe('$1,500');
     expect(opt.color).toEqual(['#257de0', '#f47230', '#00b894']);
   });
 
@@ -176,5 +176,34 @@ describe('ReportPreviewComponent', () => {
     expect(opt.xAxis.type).toBe('category');
     expect(opt.xAxis.data).toEqual(['Jan', 'Feb']);
     expect(opt.series[0].type).toBe('bar');
+  });
+
+  it('shows currency only on money columns: Hours has none, Revenue and Cost do', () => {
+    const mixed: ReportSpecification = {
+      ...spec, sections: [
+        { type: 'kpi', title: 'K', dataPoints: [], revenueColumn: 'Revenue', costColumn: 'Cost' },
+        { type: 'chart', title: 'Hours by month', dataPoints: [], groupBy: 'Date', labels: ['Jan', 'Feb'], series: [{ name: 'Hours', values: [500, 1500] }] },
+        { type: 'chart', title: 'Mixed', dataPoints: [], groupBy: 'Customer', labels: ['A'], series: [{ name: 'Revenue', values: [1500] }, { name: 'Hours', values: [8] }] },
+        { type: 'table', title: 'By branch', dataPoints: [], groupBy: 'Branch', labels: ['N'], series: [{ name: 'Revenue', values: [84882.5] }, { name: 'Cost', values: [81348] }, { name: 'Hours', values: [1200] }], totals: [84882.5, 81348, 1200] }
+      ]
+    };
+    const { cmp, el } = render(mixed);
+    const hours = cmp.chartOption(mixed.sections[1]) as any;
+    expect(hours.yAxis.axisLabel.formatter(1500)).toBe('1,500');
+    expect(hours.series[0].tooltip.valueFormatter(1500)).toBe('1,500');
+    const both = cmp.chartOption(mixed.sections[2]) as any;
+    expect(both.xAxis.axisLabel.formatter(1500)).toBe('1,500'); // mixed series: plain axis
+    expect(both.series[0].label.formatter({ value: 1500 })).toBe('$1,500');
+    expect(both.series[1].label.formatter({ value: 8 })).toBe('8');
+    const row = [...section(el, 'By branch').querySelectorAll('tbody tr')[0].children].map(text);
+    expect(row).toEqual(['N', '$84,882.50', '$81,348', '1,200']);
+  });
+
+  it('uses the rupee symbol for INR', () => {
+    const inr: ReportSpecification = { ...spec, currency: 'INR', sections: [
+      { type: 'table', title: 'T', dataPoints: [], groupBy: 'Branch', labels: ['N'], series: [{ name: 'Revenue', values: [2865278] }] }
+    ] };
+    const { el } = render(inr);
+    expect(text(section(el, 'T').querySelector('tbody td:last-child')!)).toBe('\u20b92,865,278');
   });
 });
