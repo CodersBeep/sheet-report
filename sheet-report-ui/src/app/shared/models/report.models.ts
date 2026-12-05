@@ -1,15 +1,37 @@
+export type Aggregation = 'SUM' | 'AVG' | 'MIN' | 'MAX' | 'COUNT';
+export type Granularity = 'MONTH' | 'QUARTER' | 'YEAR';
+
+export interface Metric {
+  name: string;
+  value: number | null;
+  unit: string;
+  previousValue?: number | null;
+  change?: number | null;
+  changeUnit?: '%' | 'pts';
+}
+
+/** See docs/phase1-report-contract.md for what each field means. */
 export interface ReportSection {
-  type: 'kpi' | 'chart' | 'summary';
+  type: 'kpi' | 'chart' | 'table' | 'summary' | 'notes';
   title: string;
   dataPoints: string[];
   chartType?: string;
   revenueColumn?: string;
   costColumn?: string;
-  aggregation?: 'SUM' | 'AVG' | 'MIN' | 'MAX' | 'COUNT';
+  aggregation?: Aggregation;
+  compare?: boolean;
+  groupBy?: string;
+  measures?: string[];
+  topN?: number;
   warnings?: string[];
-  metrics?: { name: string; value: number; unit: string }[];
+  // computed by the server
+  metrics?: Metric[];
   labels?: string[];
   series?: { name: string; values: (number | null)[] }[];
+  totals?: (number | null)[];
+  currentPeriodLabel?: string;
+  previousPeriodLabel?: string;
+  /** summary: computed sentences; notes: the user's own text */
   text?: string;
 }
 
@@ -19,6 +41,11 @@ export interface ReportSpecification {
   currency?: string;
   branding?: BrandingConfig;
   sections: ReportSection[];
+  periodColumn?: string;
+  granularity?: Granularity;
+  /** computed: ISO dates */
+  periodStart?: string;
+  periodEnd?: string;
 }
 
 export interface BrandingConfig {
