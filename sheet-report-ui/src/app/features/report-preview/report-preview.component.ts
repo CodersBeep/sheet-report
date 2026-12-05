@@ -4,10 +4,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ReportService } from '../../core/services/report.service';
 import type { EChartsOption } from 'echarts';
 import { apiError } from '../../core/api-error';
-import { formatMetric } from '../../shared/format';
+import { formatComparison, formatMetric, formatPeriod } from '../../shared/format';
 import { EchartDirective } from '../../shared/echart.directive';
 import { ReportSection, ReportSpecification } from '../../shared/models/report.models';
 
+const MAX_SERIES = 3;
 const PAPER = { series: ['#257de0', '#f47230', '#00b894'], text: '#55657e', grid: '#e2e8f1' };
 
 @Component({
@@ -37,6 +38,73 @@ export class ReportPreviewComponent implements OnInit {
 
   /** The preview is drawn on a white page like the PDF, so charts use the light palette whatever the app theme is. */
   chartOption(s: ReportSection): EChartsOption {
+    if (!s.groupBy) return this.legacyChartOption(s);
+    const spec = this._spec();
+    const isPeriod = !!spec?.periodColumn && s.groupBy === spec.periodColumn;
+    const series = this.visibleSeries(s);
+    const labels = s.labels ?? [];
+    const fmt = this.valueFormatter(s);
+    const base = {
+      color: PAPER.series,
+      textStyle: { color: PAPER.text, fontFamily: 'Manrope Variable, system-ui, sans-serif' },
+      tooltip: { trigger: 'axis' as const, valueFormatter: (v: unknown) => typeof v === 'number' ? fmt(v) : 'n/a' },
+      legend: { top: 0, textStyle: { color: PAPER.text } }
+    };
+    if (isPeriod) {
+      return {
+        ...base,
+        grid: { left: 16, right: 24, top: 40, bottom: 8, containLabel: true },
+        xAxis: { type: 'category' as const, data: labels, axisLine: { lineStyle: { color: PAPER.grid } } },
+        yAxis: { type: 'value' as const, axisLabel: { formatter: (v: number) => fmt(v) }, splitLine: { lineStyle: { color: PAPER.grid } } },
+        series: series.map(x => ({
+          name: x.name, type: 'line' as const, data: x.values, connectNulls: false,
+          symbol: 'circle', symbolSize: 8, lineStyle: { width: 3 }
+        }))
+      };
+    }
+    // Category groups: horizontal bars. The server sorts largest first; an inverse axis puts the first label at the top.
+    return {
+      ...base,
+      grid: { left: 16, right: 56, top: 40, bottom: 8, containLabel: true },
+      xAxis: { type: 'value' as const, axisLabel: { formatter: (v: number) => fmt(v) }, splitLine: { lineStyle: { color: PAPER.grid } } },
+      yAxis: {
+        type: 'category' as const, data: labels, inverse: true,
+        axisLine: { lineStyle: { color: PAPER.grid } },
+        axisLabel: { width: 130, overflow: 'truncate' as const, ellipsis: '…' }
+      },
+      series: series.map(x => ({
+        name: x.name, type: 'bar' as const, data: x.values,
+        itemStyle: { borderRadius: [0, 4, 4, 0] }, barMaxWidth: 28,
+        label: { show: true, position: 'right' as const, color: PAPER.text, formatter: (p: { value?: unknown }) => typeof p.value === 'number' ? fmt(p.value) : '' }
+      }))
+    };
+  }
+
+  /** Grouped charts show at most three series (the paper palette has three colors). */
+  visibleSeries(s: ReportSection): NonNullable<ReportSection['series']> {
+    const all = s.series ?? [];
+    return s.groupBy ? all.slice(0, MAX_SERIES) : all;
+  }
+  hiddenSeriesCount(s: ReportSection): number {
+    return s.groupBy ? Math.max(0, (s.series?.length ?? 0) - MAX_SERIES) : 0;
+  }
+
+  /** Money format only when it is unambiguous: a report currency and exactly one series. */
+  private valueFormatter(s: ReportSection): (v: number) => string {
+    const currency = this._spec()?.currency;
+    const unit = currency && this.visibleSeries(s).length === 1 ? currency : undefined;
+    return v => formatMetric(v, unit);
+  }
+  cell(s: ReportSection, v: number | null | undefined): string {
+    const currency = this._spec()?.currency;
+    return formatMetric(v, currency && (s.series?.length ?? 0) === 1 ? currency : undefined);
+  }
+
+  period(): string { const sp = this._spec(); return formatPeriod(sp?.periodStart, sp?.periodEnd); }
+  comparison(m: Parameters<typeof formatComparison>[0], s: ReportSection): string { return formatComparison(m, s.previousPeriodLabel); }
+  paragraphs(text: string | undefined): string[] { return (text ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean); }
+
+  private legacyChartOption(s: ReportSection): EChartsOption {
     const type = s.chartType?.toLowerCase() === 'line' ? 'line' : 'bar';
     return {
       color: PAPER.series,

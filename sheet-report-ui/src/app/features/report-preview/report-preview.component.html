@@ -13,32 +13,51 @@
       <h1>{{ specSignal()!.title }}</h1>
       @if (logo()) { <img [src]="logo()" alt="" /> }
     </header>
+    @if (period()) { <p class="period">{{ period() }}</p> }
 
     @for (s of specSignal()!.sections; track $index) {
       <section>
         <h3>{{ s.title }}</h3>
+        @if (s.type === 'kpi' && s.currentPeriodLabel && s.previousPeriodLabel) {
+          <p class="compared">{{ s.currentPeriodLabel }} compared with {{ s.previousPeriodLabel }}</p>
+        }
         @if (s.type === 'kpi') {
           @if (s.metrics?.length) {
             <div class="kpis">
-              @for (m of s.metrics; track m.name) { <div class="kpi"><small>{{ m.name }}</small><b>{{ money(m) }}</b></div> }
+              @for (m of s.metrics; track m.name) {
+                <div class="kpi">
+                  <small>{{ m.name }}</small><b>{{ money(m) }}</b>
+                  @if (comparison(m, s); as c) { <span class="delta">{{ c }}</span> }
+                </div>
+              }
             </div>
           } @else { <p class="muted">No values computed. Build the report from an uploaded dataset.</p> }
         }
         @if (s.type === 'chart') {
           @if (s.series?.length) {
+            @if (hiddenSeriesCount(s) > 0) {
+              <p class="muted">Showing the first {{ visibleSeries(s).length }} of {{ s.series!.length }} series in the chart. All series are in the table below.</p>
+            }
             <div appEchart [option]="chartOption(s)" class="chart" role="img" [attr.aria-label]="s.title + ' chart'"></div>
             <details class="table-view">
               <summary>View as table</summary>
-              <table>
-                <thead><tr><th></th>@for (x of s.series; track x.name) { <th>{{ x.name }}</th> }</tr></thead>
-                <tbody>@for (l of s.labels; track $index; let i = $index) {
-                  <tr><th scope="row">{{ l }}</th>@for (x of s.series; track x.name) { <td>{{ x.values[i] | number:'1.0-2' }}</td> }</tr>
-                }</tbody>
-              </table>
+              <div class="table-scroll"><ng-container *ngTemplateOutlet="grid; context: { $implicit: s }" /></div>
             </details>
           } @else { <p class="muted">No chart data. Pick one category column followed by one or more value columns.</p> }
         }
-        @if (s.type === 'summary') { <pre class="summary">{{ s.text || 'No computed metrics to summarize.' }}</pre> }
+        @if (s.type === 'table') {
+          @if (s.series?.length) {
+            <div class="table-scroll"><ng-container *ngTemplateOutlet="grid; context: { $implicit: s }" /></div>
+          } @else { <p class="muted">No table data. Pick a column to group by and at least one value column.</p> }
+        }
+        @if (s.type === 'summary') {
+          <div class="summary">
+            @for (p of paragraphs(s.text); track $index) { <p>{{ p }}</p> } @empty { <p>No computed metrics to summarize.</p> }
+          </div>
+        }
+        @if (s.type === 'notes') {
+          @if (s.text) { <p class="notes">{{ s.text }}</p> } @else { <p class="muted">No notes.</p> }
+        }
         @for (w of s.warnings; track $index) { <p class="warn" role="note">{{ w }}</p> }
       </section>
     }
@@ -46,4 +65,18 @@
 </div>
 <ng-template #empty>
   <div class="page card empty"><p>{{ errorMessage() || 'No report selected.' }}</p><a routerLink="/upload" class="btn primary">Start a new report</a></div>
+</ng-template>
+
+<ng-template #grid let-s>
+  <table class="data">
+    <thead><tr><th>{{ s.groupBy }}</th>@for (x of s.series; track x.name) { <th>{{ x.name }}</th> }</tr></thead>
+    <tbody>
+      @for (l of s.labels; track $index; let i = $index) {
+        <tr><th scope="row">{{ l }}</th>@for (x of s.series; track x.name) { <td>{{ cell(s, x.values[i]) }}</td> }</tr>
+      }
+    </tbody>
+    @if (s.totals?.length) {
+      <tfoot><tr class="totals"><th scope="row">Total</th>@for (t of s.totals; track $index) { <td>{{ cell(s, t) }}</td> }</tr></tfoot>
+    }
+  </table>
 </ng-template>

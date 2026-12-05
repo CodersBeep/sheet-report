@@ -14,6 +14,16 @@ h3 { margin: 0 0 .9rem; font-size: 1rem; color: var(--p-text); }
 .kpi { padding: .9rem 1rem; background: var(--p-soft); border-radius: 8px; small { display: block; color: var(--p-muted); font-size: .78rem; margin-bottom: .2rem; } b { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } }
 .chart { height: 320px; }
 .table-view { margin-top: .75rem; font-size: .85rem; summary { cursor: pointer; color: var(--p-muted); } table { border-collapse: collapse; margin-top: .5rem; width: 100%; } th, td { padding: .3rem .6rem; border-bottom: 1px solid var(--p-line); text-align: right; font-variant-numeric: tabular-nums; } th:first-child, th[scope=row] { text-align: left; } }
-.summary { white-space: pre-wrap; font: inherit; margin: 0; line-height: 1.7; }
+.period { margin: 0 0 .5rem; color: var(--p-muted); font-size: .9rem; }
+.compared { margin: -.5rem 0 .8rem; color: var(--p-muted); font-size: .82rem; }
+.delta { display: block; margin-top: .25rem; color: var(--p-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.summary p { margin: 0 0 .75rem; line-height: 1.7; &:last-child { margin-bottom: 0; } }
+.notes { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: .2rem 0 .2rem 1rem; border-left: 3px solid var(--accent); line-height: 1.7; }
+.table-scroll { overflow-x: auto; }
+table.data { border-collapse: collapse; width: 100%; font-size: .88rem;
+  th, td { padding: .4rem .7rem; border-bottom: 1px solid var(--p-line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child { text-align: left; }
+  thead th { color: var(--p-muted); font-weight: 600; }
+  tr.totals th, tr.totals td { font-weight: 700; border-top: 2px solid var(--p-text); border-bottom: 0; } }
 .warn { color: #8a5a00; background: #fff3d6; padding: .4rem .7rem; border-radius: 6px; font-size: .8rem; margin: .6rem 0 0; }
 @media (max-width: 640px) { .paper { padding: 1.25rem; } }
