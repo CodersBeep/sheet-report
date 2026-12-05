@@ -1,3 +1,4 @@
+import { API_URL } from '../api';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
@@ -13,7 +14,7 @@ interface ColumnProfileResponse extends Omit<ColumnProfile, 'isDimension' | 'isM
 })
 export class ProfilingService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api/profiling';
+  private readonly baseUrl = `${API_URL}/profiling`;
 
   analyzeDataTable(dataTable: DataTable): Observable<ColumnProfile[]> {
     return this.http.post<ColumnProfileResponse[]>(`${this.baseUrl}/analyze`, dataTable).pipe(

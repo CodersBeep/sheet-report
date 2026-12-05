@@ -26,6 +26,8 @@ public class ExportService {
         return saved;
     }
 
+    public java.util.Optional<Export> find(UUID id) { return exportRepo.findById(id); }
+
     public Export getStatus(UUID id) {
         return exportRepo.findById(id).orElseThrow(() -> new RuntimeException("Export not found"));
     }

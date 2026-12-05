@@ -16,4 +16,5 @@ public class FileUploadResponse {
     private List<Map<String, Object>> rows;
     private int totalRows;
     private int totalColumns;
+    private List<String> warnings;
 }

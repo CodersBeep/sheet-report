@@ -28,6 +28,7 @@ export interface FileUploadResponse {
   rows: Record<string, any>[];
   totalRows: number;
   totalColumns: number;
+  warnings?: string[];
 }
 
 export interface MappingDataset {
@@ -37,4 +38,5 @@ export interface MappingDataset {
   headers: string[];
   rows: Record<string, any>[];
   profiles: ColumnProfile[];
+  warnings?: string[];
 }

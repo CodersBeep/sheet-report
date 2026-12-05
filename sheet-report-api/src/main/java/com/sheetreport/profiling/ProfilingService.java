@@ -71,9 +71,11 @@ public class ProfilingService {
 
     private String proposeMeaning(String header, DataType dataType) {
         String h = header.toLowerCase();
-        if (h.contains("revenue") || h.contains("sales") || h.contains("price") || h.contains("amount") || h.contains("cost") || h.contains("expense")) {
-            return "revenue".equalsIgnoreCase(h) ? "revenue" : (h.contains("expense") || h.contains("cost") ? "expenses" : "currency_amount");
-        }
+        // Costs first: "cost of sales" is an expense, not revenue. A bare "amount"/"price" is ambiguous, so it is
+        // only flagged as a money column and the user decides what it means.
+        if (h.contains("expense") || h.contains("cost")) return "expenses";
+        if (h.contains("revenue") || h.contains("sales")) return "revenue";
+        if (h.contains("price") || h.contains("amount")) return "currency_amount";
         if (h.contains("date") || h.contains("time") || h.contains("created") || h.contains("updated") || dataType == DataType.DATE) {
             return "dates";
         }

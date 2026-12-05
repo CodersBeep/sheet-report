@@ -22,6 +22,10 @@ spring:
     filter:
       order: 10
 
+app:
+  export:
+    worker-enabled: false
+
 server:
   port: 8080
 

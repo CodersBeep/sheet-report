@@ -52,6 +52,14 @@ public class JobService {
         return repo.save(j);
     }
 
+    /** For failures that retrying cannot fix: exhausts the attempts so the job ends as FAILED. */
+    public Job markFailedPermanently(UUID id, String error) {
+        Job j = repo.findById(id).orElseThrow();
+        j.setAttempts(j.getMaxAttempts());
+        j.markFailed(error, OffsetDateTime.now());
+        return repo.save(j);
+    }
+
     public Job markFailed(UUID id, String error) {
         Job j = repo.findById(id).orElseThrow();
         boolean retry = j.markFailed(error, OffsetDateTime.now());

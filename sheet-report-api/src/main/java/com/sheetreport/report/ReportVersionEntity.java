@@ -2,16 +2,29 @@ package com.sheetreport.report;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "report_versions")
+@Table(name = "saved_reports")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class ReportVersionEntity {
     @Id
-    @GeneratedValue
     private UUID id;
 
-    @Column(name = "content_json", columnDefinition = "jsonb")
+    @Column(name = "workspace_id", nullable = false)
+    private UUID workspaceId;
+
+    @Column(nullable = false)
+    private String title;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "content_json", nullable = false)
     private String contentJson;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt = OffsetDateTime.now();
 }

@@ -1,3 +1,5 @@
+/* These screens were designed for a light background; keep them legible on the dark theme. */
+:host { display: block; color-scheme: light; background: #f8fafc; color: #1e293b; border-radius: 12px; padding: 1.5rem; }
 .mapping-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -331,3 +333,5 @@
     }
   }
 }
+
+.notes { background: color-mix(in srgb, #f2a600 14%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, #f2a600 40%, transparent); border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem; font-size: .85rem; ul { margin: .4rem 0 0; padding-left: 1.2rem; } }

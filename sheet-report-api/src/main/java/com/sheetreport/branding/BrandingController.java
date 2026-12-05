@@ -10,10 +10,12 @@ import org.springframework.web.bind.annotation.*;
 public class BrandingController {
 
     private final BrandingService brandingService;
+    private final com.sheetreport.auth.CurrentWorkspace current;
 
     @GetMapping
-    public ResponseEntity<BrandingConfig> getBranding(@PathVariable String workspaceId) {
-        BrandingConfig config = brandingService.getBranding(workspaceId);
+    public ResponseEntity<BrandingConfig> getBranding(@PathVariable java.util.UUID workspaceId) {
+        current.require(workspaceId);
+        BrandingConfig config = brandingService.getBranding(workspaceId.toString());
         if (config == null) {
             return ResponseEntity.notFound().build();
         }
@@ -21,8 +23,9 @@ public class BrandingController {
     }
 
     @PutMapping
-    public ResponseEntity<BrandingConfig> putBranding(@PathVariable String workspaceId, @RequestBody BrandingConfig config) {
-        BrandingConfig saved = brandingService.setBranding(workspaceId, config);
+    public ResponseEntity<BrandingConfig> putBranding(@PathVariable java.util.UUID workspaceId, @RequestBody BrandingConfig config) {
+        current.require(workspaceId);
+        BrandingConfig saved = brandingService.setBranding(workspaceId.toString(), config);
         return ResponseEntity.ok(saved);
     }
 }

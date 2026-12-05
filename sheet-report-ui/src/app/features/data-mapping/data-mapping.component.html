@@ -23,6 +23,13 @@
     </div>
   </header>
 
+  @if (warnings.length) {
+    <div class="notes" role="status">
+      <strong>Things to check in this file</strong>
+      <ul>@for (w of warnings; track $index) { <li>{{ w }}</li> }</ul>
+    </div>
+  }
+
   <div class="toolbar">
     <input
       type="text"

@@ -1,12 +1,14 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'upload', pathMatch: 'full' },
-  { path: 'upload', loadComponent: () => import('./features/data-upload/data-upload.component').then(m => m.DataUploadComponent) },
-  { path: 'mapping', loadComponent: () => import('./features/data-mapping/data-mapping.component').then(m => m.DataMappingComponent) },
-  { path: 'builder', loadComponent: () => import('./features/report-builder/report-builder.component').then(m => m.ReportBuilderComponent) },
-  { path: 'preview', loadComponent: () => import('./features/report-preview/report-preview.component').then(m => m.ReportPreviewComponent) },
-  { path: 'branding', loadComponent: () => import('./features/branding/branding.component').then(m => m.BrandingComponent) },
-  { path: 'templates', loadComponent: () => import('./features/templates/templates.component').then(m => m.TemplatesComponent) },
+  { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
+  { path: 'upload', canActivate: [authGuard], loadComponent: () => import('./features/data-upload/data-upload.component').then(m => m.DataUploadComponent) },
+  { path: 'mapping', canActivate: [authGuard], loadComponent: () => import('./features/data-mapping/data-mapping.component').then(m => m.DataMappingComponent) },
+  { path: 'builder', canActivate: [authGuard], loadComponent: () => import('./features/report-builder/report-builder.component').then(m => m.ReportBuilderComponent) },
+  { path: 'preview', canActivate: [authGuard], loadComponent: () => import('./features/report-preview/report-preview.component').then(m => m.ReportPreviewComponent) },
+  { path: 'branding', canActivate: [authGuard], loadComponent: () => import('./features/branding/branding.component').then(m => m.BrandingComponent) },
+  { path: 'templates', canActivate: [authGuard], loadComponent: () => import('./features/templates/templates.component').then(m => m.TemplatesComponent) },
   { path: '**', redirectTo: 'upload' }
 ];

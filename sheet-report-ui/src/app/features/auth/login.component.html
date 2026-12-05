@@ -1,0 +1,28 @@
+<div class="auth">
+  <section class="pitch">
+    <h1>Spreadsheets in.<br />Branded reports out.</h1>
+    <p>Upload an Excel or CSV file, confirm what each column means, and get verified KPIs, charts and a polished PDF in seconds.</p>
+    <ul>
+      <li>Numbers are calculated from your data, never estimated</li>
+      <li>Missing or odd cells are flagged, not hidden</li>
+      <li>Save a layout and reuse it next month</li>
+    </ul>
+  </section>
+
+  <form class="card form" (ngSubmit)="submit()" novalidate>
+    <h2>{{ mode() === 'login' ? 'Sign in' : 'Create your account' }}</h2>
+    @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+    @if (mode() === 'register') {
+      <label class="field">Name (optional)<input name="name" [(ngModel)]="name" autocomplete="name" /></label>
+    }
+    <label class="field">Email<input name="email" type="email" [(ngModel)]="email" autocomplete="email" required /></label>
+    <label class="field">Password
+      <input name="password" type="password" [(ngModel)]="password" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" required />
+      @if (mode() === 'register') { <small>At least 10 characters.</small> }
+    </label>
+    <button class="btn primary" type="submit" [disabled]="busy()">{{ busy() ? 'Please wait…' : (mode() === 'login' ? 'Sign in' : 'Create account') }}</button>
+    <button class="btn ghost" type="button" (click)="switchMode()">
+      {{ mode() === 'login' ? 'New here? Create an account' : 'Already have an account? Sign in' }}
+    </button>
+  </form>
+</div>

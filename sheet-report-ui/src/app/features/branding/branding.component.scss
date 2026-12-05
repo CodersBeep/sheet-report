@@ -1,1 +1,3 @@
-.branding { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+input[type=color] { width: 100%; height: 38px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.actions { grid-column: 1 / -1; }

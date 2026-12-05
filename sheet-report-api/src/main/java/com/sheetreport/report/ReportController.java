@@ -4,49 +4,50 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import com.sheetreport.export.PdfRenderService;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 @RestController
 @RequestMapping("/api/reports")
 public class ReportController {
 
     private final ReportService reportService;
-    private final PdfRenderService pdfRenderService;
+    private final ReportComposer composer;
+    private final com.sheetreport.branding.BrandingService branding;
+    private final com.sheetreport.auth.CurrentWorkspace workspace;
 
-    public ReportController(ReportService reportService, PdfRenderService pdfRenderService) {
+    public ReportController(ReportService reportService, ReportComposer composer, com.sheetreport.branding.BrandingService branding,
+                            com.sheetreport.auth.CurrentWorkspace workspace) {
         this.reportService = reportService;
-        this.pdfRenderService = pdfRenderService;
+        this.branding = branding;
+        this.workspace = workspace;
+        this.composer = composer;
+    }
+
+    public record GenerateRequest(ReportSpecification spec, java.util.List<java.util.Map<String, Object>> rows) { }
+
+    /** Computes KPI, chart and summary values from the rows, then stores the resulting specification. */
+    @PostMapping("/generate")
+    public String generate(@RequestBody GenerateRequest request) {
+        var table = com.sheetreport.common.DataTable.builder()
+                .rows(request.rows() == null ? java.util.List.of() : request.rows()).build();
+        var composed = composer.compose(request.spec(), table);
+        java.util.UUID ws = workspace.id();
+        composed.setBranding(branding.getBranding(ws.toString()));
+        return reportService.createReport(ws, composed);
     }
 
     @PostMapping
     public String createReport(@RequestBody ReportSpecification spec) {
-        return reportService.createReport(spec);
+        return reportService.createReport(workspace.id(), spec);
+    }
+
+    @GetMapping
+    public java.util.List<ReportService.ReportSummary> list() {
+        return reportService.listReports(workspace.id());
     }
 
     @GetMapping("/{id}")
-    public ReportSpecification getReport(@PathVariable String id) {
-        return reportService.getReport(id);
-    }
-
-    @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> downloadPdf(@PathVariable String id) throws Exception {
-        ReportSpecification spec = reportService.getReport(id);
-        if (spec == null) return ResponseEntity.notFound().build();
-
-        Path input = Files.createTempFile("sheet-report-", ".html");
-        Path output = Files.createTempFile("sheet-report-", ".pdf");
-        try {
-            Files.writeString(input, reportService.toHtml(spec));
-            pdfRenderService.renderToPdf(input, output);
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report.pdf")
-                    .contentType(MediaType.APPLICATION_PDF)
-                    .body(Files.readAllBytes(output));
-        } finally {
-            Files.deleteIfExists(input);
-            Files.deleteIfExists(output);
-        }
+    public ResponseEntity<ReportSpecification> getReport(@PathVariable String id) {
+        ReportSpecification spec = reportService.getReport(workspace.id(), id);
+        return spec == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(spec);
     }
 }

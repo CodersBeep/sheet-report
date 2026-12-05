@@ -1,0 +1,4 @@
+# Local development only. Never use the dev profile in production: set APP_AUTH_JWT_SECRET to a long random value instead.
+app:
+  auth:
+    jwt-secret: dev-only-signing-key-do-not-use-in-production-0123456789

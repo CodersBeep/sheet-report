@@ -1,24 +1,35 @@
-<div class="templates-container">
-  <h2>Templates</h2>
+<div class="page">
+  <header class="page-head"><h2>Templates &amp; history</h2><p>Reuse a saved layout with next month's data, or reopen a past report.</p></header>
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
   <div class="card">
-    <h3>Save Current Report as Template</h3>
-    <div class="form-group">
-      <label>Template Name</label>
-      <input type="text" [(ngModel)]="name" placeholder="Enter template name" />
-    </div>
-    <button class="btn-primary" (click)="saveTemplate({})" [disabled]="!name()">Save Template</button>
+    <h3>Saved templates</h3>
+    @if (templates().length === 0) {
+      <p class="empty">No templates yet. Build a report, then use “Save template” in the builder.</p>
+    } @else {
+      <ul class="rows">
+        @for (t of templates(); track t.id) {
+          <li>
+            <div><strong>{{ t.name }}</strong><small>{{ t.layout.sections.length }} sections</small></div>
+            <span class="actions">
+              <button type="button" class="btn sm primary" (click)="use(t)">{{ hasDataset ? 'Use with current data' : 'Upload data to use' }}</button>
+              <button type="button" class="btn sm ghost" (click)="remove(t)" [attr.aria-label]="'Delete ' + t.name">Delete</button>
+            </span>
+          </li>
+        }
+      </ul>
+    }
   </div>
 
   <div class="card">
-    <h3>Saved Templates</h3>
-    @if (templates().length === 0) {
-      <p class="empty">No templates saved yet.</p>
-    } @else {
-      <ul class="template-list">
-        @for (t of templates(); track t.id) {
+    <h3>Recent reports</h3>
+    @if (reports().length === 0) { <p class="empty">Generated reports will appear here.</p> }
+    @else {
+      <ul class="rows">
+        @for (r of reports(); track r.id) {
           <li>
-            <span>{{ t.name }}</span>
-            <button class="btn-secondary" (click)="loadTemplate(t.id)">Load</button>
+            <div><strong>{{ r.title }}</strong><small>{{ r.createdAt | date:'medium' }}</small></div>
+            <a class="btn sm" [routerLink]="['/preview']" [queryParams]="{ id: r.id }">Open</a>
           </li>
         }
       </ul>

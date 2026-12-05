@@ -11,6 +11,7 @@ public class ReportServiceTest {
     @Test
     public void testConstructReport() {
         ReportService service = new ReportService();
+        java.util.UUID ws = java.util.UUID.randomUUID();
 
         ReportSpecification spec = ReportSpecification.builder()
                 .title("Test Report")
@@ -34,10 +35,10 @@ public class ReportServiceTest {
                 ))
                 .build();
 
-        String id = service.createReport(spec);
+        String id = service.createReport(ws, spec);
         assertNotNull(id);
 
-        ReportSpecification retrieved = service.getReport(id);
+        ReportSpecification retrieved = service.getReport(ws, id);
         assertNotNull(retrieved);
         assertEquals("Test Report", retrieved.getTitle());
         assertEquals(3, retrieved.getSections().size());

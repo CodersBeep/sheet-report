@@ -31,7 +31,7 @@ public class AnalyticsServiceTest {
         List<MetricResult> results = service.calculateBasicMetrics(table, "Revenue", "Expenses");
 
         MetricResult revenue = findMetric(results, "Total Revenue");
-        MetricResult netProfit = findMetric(results, "Net Profit");
+        MetricResult netProfit = findMetric(results, "Revenue less expenses");
         MetricResult margin = findMetric(results, "Margin");
         MetricResult growth = findMetric(results, "Growth");
 

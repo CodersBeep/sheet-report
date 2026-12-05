@@ -35,6 +35,7 @@ public class Job {
     @Column(name = "lease_until")
     private OffsetDateTime leaseUntil;
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private String payload;
 

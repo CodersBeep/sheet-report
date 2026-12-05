@@ -3,10 +3,20 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { installFakeStorage } from './testing-storage';
 import { routes } from './app.routes';
+
+/** A structurally valid, unsigned token expiring in an hour: the UI only reads its expiry; the server verifies it. */
+function fakeSession() {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+  const token = `${b64({ alg: 'HS256' })}.${b64({ exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+  return { token, userId: 'u1', email: 'test@example.com', name: 'Test', workspaceId: 'w1' };
+}
 
 describe('App', () => {
   beforeEach(async () => {
+    installFakeStorage();
+    localStorage.setItem('sr.session', JSON.stringify(fakeSession()));
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],

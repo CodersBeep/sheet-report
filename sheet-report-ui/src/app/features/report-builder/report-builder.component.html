@@ -1,31 +1,114 @@
-<div class="builder">
-  <input [(ngModel)]="spec().title" placeholder="Report title" />
-  <div class="actions">
-    <button (click)="addSection('kpi')">+ KPI</button>
-    <button (click)="addSection('chart')">+ Chart</button>
-    <button (click)="addSection('summary')">+ Summary</button>
-  </div>
-  <ul>
-    <li *ngFor="let s of spec().sections; let i = index"
-        draggable="true"
-        (dragstart)="onDragStart(i)"
-        (dragover)="$event.preventDefault()"
-        (drop)="onDrop(i)">
-      {{ s.type }} - {{ s.title }}
-      @if (s.type !== 'summary' && mappings.length) {
-        <label>
-          Columns
-          <select multiple [value]="s.dataPoints" (change)="setSectionColumns(i, $event)">
-            @for (mapping of mappings; track mapping.columnName) {
-              <option [value]="mapping.columnName" [selected]="s.dataPoints.includes(mapping.columnName)">{{ mapping.columnName }}</option>
-            }
+<div class="page">
+  <header class="page-head">
+    <h2>Build your report</h2>
+    <p>Add sections, choose the columns each one uses, and drag to reorder. Values are calculated from your data.</p>
+  </header>
+
+  @if (!mappings.length) {
+    <div class="card empty">
+      <p>No dataset yet. Upload a file and confirm its column mapping first.</p>
+      <a routerLink="/upload" class="btn primary">Upload a spreadsheet</a>
+    </div>
+  } @else {
+    <div class="card">
+      <div class="head-row">
+        <label class="field grow">Report title
+          <input [ngModel]="spec().title" (ngModelChange)="setTitle($event)" placeholder="Monthly Business Report" />
+        </label>
+        <label class="field">Currency
+          <select [ngModel]="spec().currency ?? suggestedHint()" (ngModelChange)="setCurrency($event)">
+            @for (c of currencies; track c) { <option [value]="c">{{ c || 'None (no unit)' }}</option> }
           </select>
         </label>
-      }
-      <button (click)="removeSection(i)">x</button>
-    </li>
-  </ul>
-  <pre>{{ spec() | json }}</pre>
-  @if (errorMessage()) { <p role="alert">{{ errorMessage() }}</p> }
-  <button type="button" [disabled]="isSaving()" (click)="saveAndPreview()">Save and preview</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn" (click)="addSection('kpi')">+ KPI</button>
+      <button type="button" class="btn" (click)="addSection('chart')">+ Chart</button>
+      <button type="button" class="btn" (click)="addSection('summary')">+ Summary</button>
+      <button type="button" class="btn ghost" (click)="quickStart()">✨ Suggest a report</button>
+    </div>
+
+    @if (!spec().sections.length) {
+      <div class="card empty"><p>Your report is empty. Add a section above, or let us suggest a starting layout.</p></div>
+    }
+
+    @for (s of spec().sections; track $index; let i = $index) {
+      <div class="card section" draggable="true" (dragstart)="onDragStart(i)" (dragover)="$event.preventDefault()" (drop)="onDrop(i)">
+        <div class="section-head">
+          <span class="grip" aria-hidden="true">⋮⋮</span>
+          <span class="badge" [attr.data-type]="s.type">{{ s.type }}</span>
+          <input class="title-input" [ngModel]="s.title" (ngModelChange)="patch(i, { title: $event })" aria-label="Section title" />
+          <button type="button" class="btn ghost sm" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Move up">↑</button>
+          <button type="button" class="btn ghost sm" (click)="move(i, 1)" [disabled]="i === spec().sections.length - 1" aria-label="Move down">↓</button>
+          <button type="button" class="btn ghost sm" (click)="removeSection(i)" aria-label="Remove section">✕</button>
+        </div>
+        @if (s.type === 'chart') {
+          <label class="field inline">Chart type
+            <select [ngModel]="s.chartType" (ngModelChange)="patch(i, { chartType: $event })">
+              <option value="line">Line (trend over time)</option>
+              <option value="bar">Bar (compare categories)</option>
+            </select>
+          </label>
+        }
+        @if (s.type === 'kpi') {
+          <div class="kpi-config">
+            <label class="field">Calculation
+              <select [ngModel]="s.revenueColumn ? 'revenue' : 'aggregate'" (ngModelChange)="setKpiMode(i, $event)">
+                <option value="revenue">Revenue, costs, margin and growth</option>
+                <option value="aggregate">Total / average / min / max of columns</option>
+              </select>
+            </label>
+            @if (s.revenueColumn) {
+              <label class="field">Revenue column
+                <select [ngModel]="s.revenueColumn" (ngModelChange)="patch(i, { revenueColumn: $event })">
+                  @for (n of measureNames; track n) { <option [value]="n">{{ n }}</option> }
+                </select>
+              </label>
+              <label class="field">Cost column (optional)
+                <select [ngModel]="s.costColumn ?? ''" (ngModelChange)="patch(i, { costColumn: $event || undefined })">
+                  <option value="">None, skip costs and margin</option>
+                  @for (n of measureNames; track n) { <option [value]="n">{{ n }}</option> }
+                </select>
+              </label>
+            } @else {
+              <label class="field">Aggregation
+                <select [ngModel]="s.aggregation ?? 'SUM'" (ngModelChange)="patch(i, { aggregation: $event })">
+                  <option value="SUM">Total</option><option value="AVG">Average</option><option value="MIN">Minimum</option><option value="MAX">Maximum</option><option value="COUNT">Count</option>
+                </select>
+              </label>
+            }
+          </div>
+          @if (s.revenueColumn) { <p class="hint">Growth compares the first and last rows of the revenue column, so keep rows in period order.</p> }
+        }
+        @if (s.type === 'chart') { <p class="hint">Pick the category/date column first, then the measures to plot.</p> }
+        @if (s.type === 'chart' || (s.type === 'kpi' && !s.revenueColumn)) {
+          <div class="chips" role="group" aria-label="Columns">
+            @for (m of mappings; track m.columnName) {
+              <button type="button" class="chip" [class.on]="s.dataPoints.includes(m.columnName)" (click)="toggleColumn(i, m.columnName)">
+                @if (s.dataPoints.includes(m.columnName)) { <b>{{ s.dataPoints.indexOf(m.columnName) + 1 }}</b> }{{ m.columnName }}
+              </button>
+            }
+          </div>
+        }
+        @if (s.type === 'summary') { <p class="hint">Lists the computed KPI values as plain facts. No numbers are invented.</p> }
+      </div>
+    }
+
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (spec().sections.length) {
+      <div class="card tpl">
+        <input [ngModel]="templateName()" (ngModelChange)="templateName.set($event)" placeholder="Save this layout as a template…" aria-label="Template name" />
+        <button type="button" class="btn" [disabled]="!templateName().trim() || savingTemplate()" (click)="saveTemplate()">Save template</button>
+      </div>
+    }
+    @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+    <div class="footer">
+      <a routerLink="/mapping" class="btn">← Back</a>
+      <button type="button" class="btn primary" [disabled]="isSaving() || !spec().sections.length" (click)="saveAndPreview()">
+        {{ isSaving() ? 'Generating…' : 'Generate report →' }}
+      </button>
+    </div>
+  }
 </div>

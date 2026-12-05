@@ -1,6 +1,7 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../core/auth/auth.service';
 import { BrandingService } from '../../core/services/branding.service';
 import { BrandingConfig } from '../../shared/models/report.models';
 
@@ -11,10 +12,10 @@ import { BrandingConfig } from '../../shared/models/report.models';
   templateUrl: './branding.component.html',
   styleUrl: './branding.component.scss'
 })
-export class BrandingComponent {
+export class BrandingComponent implements OnInit {
   private readonly service = inject(BrandingService);
   readonly config = signal<BrandingConfig>({
-    workspaceId: '00000000-0000-0000-0000-000000000000',
+    workspaceId: inject(AuthService).workspaceId,
     logoUrl: '',
     primaryColor: '#1976d2',
     secondaryColor: '#424242',
@@ -22,7 +23,17 @@ export class BrandingComponent {
     themeName: 'light'
   });
 
+  readonly status = signal('');
+
+  ngOnInit(): void {
+    this.service.get(this.config().workspaceId).subscribe({ next: c => this.config.set({ ...this.config(), ...c }), error: () => {} });
+  }
+
   save(): void {
-    this.service.save(this.config().workspaceId, this.config()).subscribe();
+    this.status.set('');
+    this.service.save(this.config().workspaceId, this.config()).subscribe({
+      next: () => this.status.set('Saved.'),
+      error: () => this.status.set('Could not save. Is the server running?')
+    });
   }
 }

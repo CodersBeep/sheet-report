@@ -1,5 +1,20 @@
-.builder { padding: 1rem; }
-.actions { display: flex; gap: .5rem; margin: .5rem 0; }
-ul { list-style: none; padding: 0; }
-li { padding: .5rem; border: 1px solid #ddd; margin: .25rem 0; cursor: move; display: flex; justify-content: space-between; }
-pre { background: #f5f5f5; padding: 1rem; }
+.toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.section { cursor: grab; }
+.section-head { display: flex; align-items: center; gap: .5rem; }
+.grip { color: var(--text-2); letter-spacing: -2px; }
+.badge { text-transform: uppercase; font-size: .68rem; font-weight: 700; padding: .2rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--text-2);
+  &[data-type='kpi'] { background: var(--primary-soft); color: var(--primary); } }
+.title-input { flex: 1; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; font-weight: 600; padding: .35rem .5rem; border-radius: 6px;
+  &:hover, &:focus { border-color: var(--border); background: var(--surface); } }
+.hint { color: var(--text-2); font-size: .8rem; margin: .6rem 0 .4rem; }
+.field.inline { max-width: 280px; margin-top: .75rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: .8rem; cursor: pointer;
+  &.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); } b { background: var(--primary); color: #fff; border-radius: 50%; width: 16px; height: 16px; display: grid; place-items: center; font-size: .65rem; } }
+.footer { display: flex; justify-content: space-between; margin-top: 1.25rem; }
+
+.tpl { display: flex; gap: .5rem; input { flex: 1; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; } }
+.notice { background: var(--primary-soft); color: var(--primary); padding: .7rem 1rem; border-radius: 8px; }
+
+.head-row { display: flex; gap: 1rem; align-items: flex-end; .grow { flex: 1; } }
+.kpi-config { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; margin-top: .75rem; }

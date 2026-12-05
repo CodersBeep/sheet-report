@@ -9,3 +9,6 @@
 .env
 .env.*
 !.env.example
+
+# Generated PDFs
+sheet-report-api/data/

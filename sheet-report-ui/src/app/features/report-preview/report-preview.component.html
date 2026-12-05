@@ -1,12 +1,44 @@
-<div class="preview" *ngIf="specSignal(); else empty">
-  <button type="button" [disabled]="downloading()" (click)="downloadPdf()">{{ downloading() ? 'Generating PDF...' : 'Download PDF' }}</button>
-  @if (errorMessage()) { <p role="alert">{{ errorMessage() }}</p> }
-  <h1>{{ specSignal()!.title }}</h1>
-  <div *ngFor="let s of specSignal()!.sections" class="section">
-    <h3>{{ s.title }}</h3>
-    <div *ngIf="s.type === 'kpi'" class="kpi">{{ s.dataPoints | json }}</div>
-    <div *ngIf="s.type === 'chart'" class="chart">[Chart: {{ s.chartType }}] {{ s.dataPoints | json }}</div>
-    <div *ngIf="s.type === 'summary'" class="summary">{{ s.dataPoints | json }}</div>
-  </div>
+<div class="page" *ngIf="specSignal(); else empty">
+  <header class="bar">
+    <div><h2>{{ specSignal()!.title }}</h2><p class="muted">Values are calculated from your data, not estimated.</p></div>
+    <div class="bar-actions">
+      <a routerLink="/builder" class="btn">Edit</a>
+      <button type="button" class="btn primary" [disabled]="downloading()" (click)="downloadPdf()">{{ downloading() ? (progress() || 'Generating PDF…') : '⬇ Download PDF' }}</button>
+    </div>
+  </header>
+  @if (errorMessage()) { <p class="alert" role="alert">{{ errorMessage() }}</p> }
+
+  @for (s of specSignal()!.sections; track $index) {
+    <section class="card">
+      <h3>{{ s.title }}</h3>
+      @if (s.type === 'kpi') {
+        @if (s.metrics?.length) {
+          <div class="kpis">
+            @for (m of s.metrics; track m.name) {
+              <div class="kpi"><small>{{ m.name }}</small><b>{{ m.value | number:'1.0-2' }}<span class="unit">{{ m.unit }}</span></b></div>
+            }
+          </div>
+        } @else { <p class="muted">No values computed. Build the report from an uploaded dataset.</p> }
+      }
+      @if (s.type === 'chart') {
+        @if (s.series?.length) {
+          <div appEchart [option]="chartOption(s)" class="chart" role="img" [attr.aria-label]="s.title + ' chart'"></div>
+          <details class="table-view">
+            <summary>View as table</summary>
+            <table>
+              <thead><tr><th></th>@for (x of s.series; track x.name) { <th>{{ x.name }}</th> }</tr></thead>
+              <tbody>@for (l of s.labels; track $index; let i = $index) {
+                <tr><th scope="row">{{ l }}</th>@for (x of s.series; track x.name) { <td>{{ x.values[i] | number:'1.0-2' }}</td> }</tr>
+              }</tbody>
+            </table>
+          </details>
+        } @else { <p class="muted">No chart data. Pick one category column followed by one or more measures.</p> }
+      }
+      @if (s.type === 'summary') { <pre class="summary">{{ s.text || 'No computed metrics to summarise.' }}</pre> }
+      @for (w of s.warnings; track $index) { <p class="warn" role="note">⚠ {{ w }}</p> }
+    </section>
+  }
 </div>
-<ng-template #empty><p>{{ errorMessage() || 'No report selected.' }}</p></ng-template>
+<ng-template #empty>
+  <div class="page card empty"><p>{{ errorMessage() || 'No report selected.' }}</p><a routerLink="/upload" class="btn primary">Start a new report</a></div>
+</ng-template>

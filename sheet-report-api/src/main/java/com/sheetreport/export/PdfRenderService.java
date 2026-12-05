@@ -1,50 +1,70 @@
 package com.sheetreport.export;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
+/** Renders report HTML to PDF by running the Node/Playwright worker as a bounded child process. */
 @Service
 public class PdfRenderService {
 
-    /**
-     * Invokes the Node/Playwright worker script to render HTML to PDF.
-     * For now returns a placeholder path; real integration documented below.
-     *
-     * Real integration:
-     *  - Ensure node + playwright installed in sheet-report-pdf-worker
-     *  - Run: node render.js <inputHtml> <outputPdf>
-     */
-    public File render(String html, String outputPath) throws Exception {
-        Path tmp = Files.createTempFile("input", ".html");
-        Files.writeString(tmp, html);
-        ProcessBuilder pb = new ProcessBuilder("node",
-                "../sheet-report-pdf-worker/render.js",
-                tmp.toString(), outputPath);
-        pb.inheritIO();
-        Process p = pb.start();
-        int code = p.waitFor();
-        if (code != 0) throw new RuntimeException("Render failed with code " + code);
-        return new File(outputPath);
+    /** Failure with a message safe to show users. Not retryable when the cause won't change on retry. */
+    public static class RenderException extends RuntimeException {
+        private final boolean retryable;
+        public RenderException(String message, boolean retryable) { super(message); this.retryable = retryable; }
+        public boolean isRetryable() { return retryable; }
     }
 
-    /**
-     * Renders an HTML file to PDF using the Playwright worker.
-     * @param inputHtmlPath path to the input HTML file
-     * @param outputPdfPath path where the PDF should be written
-     * @return the generated PDF file
-     */
-    public File renderToPdf(Path inputHtmlPath, Path outputPdfPath) throws Exception {
-        ProcessBuilder pb = new ProcessBuilder("node",
-                "../sheet-report-pdf-worker/render.js",
-                inputHtmlPath.toString(),
-                outputPdfPath.toString());
-        pb.inheritIO();
-        Process p = pb.start();
-        int code = p.waitFor();
-        if (code != 0) throw new RuntimeException("Render failed with code " + code);
-        return outputPdfPath.toFile();
+    private final String script;
+    private final long timeoutSeconds;
+
+    public PdfRenderService(@Value("${app.export.worker-script:../sheet-report-pdf-worker/render.js}") String script,
+                            @Value("${app.export.timeout-seconds:90}") long timeoutSeconds) {
+        this.script = script;
+        this.timeoutSeconds = timeoutSeconds;
+    }
+
+    public PdfRenderService() { this("../sheet-report-pdf-worker/render.js", 90); }
+
+    public File renderToPdf(Path inputHtmlPath, Path outputPdfPath) {
+        Process p;
+        try {
+            p = new ProcessBuilder("node", script, inputHtmlPath.toString(), outputPdfPath.toString())
+                    .redirectErrorStream(true).start();
+        } catch (java.io.IOException e) {
+            throw new RenderException("Node.js is not available to run the PDF worker.", false);
+        }
+        try {
+            // Drain output on this thread-safe path: read before waitFor so a full pipe can't block the child.
+            java.util.concurrent.CompletableFuture<String> out = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                try { return new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8); }
+                catch (java.io.IOException e) { return ""; }
+            });
+            if (!p.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                throw new RenderException("PDF rendering timed out after " + timeoutSeconds + " seconds.", true);
+            }
+            String log = out.get(5, TimeUnit.SECONDS).trim();
+            int code = p.exitValue();
+            if (code == 3) throw new RenderException(lastLine(log, "No browser available for PDF rendering."), false);
+            if (code != 0) throw new RenderException(lastLine(log, "PDF rendering failed (exit code " + code + ")."), true);
+            return outputPdfPath.toFile();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            p.destroyForcibly();
+            throw new RenderException("PDF rendering was interrupted.", true);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            throw new RenderException("Could not read the PDF worker output.", true);
+        }
+    }
+
+    private static String lastLine(String log, String fallback) {
+        if (log.isBlank()) return fallback;
+        String[] lines = log.split("\\R");
+        return lines[lines.length - 1];
     }
 }

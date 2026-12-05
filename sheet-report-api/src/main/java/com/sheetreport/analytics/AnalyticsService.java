@@ -26,17 +26,26 @@ public class AnalyticsService {
     }
 
     public List<MetricResult> calculateBasicMetrics(com.sheetreport.common.DataTable table, String revenueCol, String expenseCol) {
+        return calculateBasicMetrics(table, revenueCol, expenseCol, "INR");
+    }
+
+    /** expenseCol may be null: then only revenue total and growth are produced. unit may be blank. */
+    public List<MetricResult> calculateBasicMetrics(com.sheetreport.common.DataTable table, String revenueCol, String expenseCol, String unit) {
+        String u = unit == null ? "" : unit;
         List<MetricResult> results = new ArrayList<>();
 
         java.math.BigDecimal totalRevenue = java.math.BigDecimal.ZERO;
         java.math.BigDecimal totalExpenses = java.math.BigDecimal.ZERO;
 
+        // Revenue less expenses and margin only use rows where both values exist, so a missing cost is never read as zero.
+        java.math.BigDecimal pairedRevenue = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal pairedExpenses = java.math.BigDecimal.ZERO;
         java.math.BigDecimal firstRevenue = null;
         java.math.BigDecimal lastRevenue = null;
 
         for (java.util.Map<String, Object> row : table.getRows()) {
             java.math.BigDecimal rev = toBigDecimal(row.get(revenueCol));
-            java.math.BigDecimal exp = toBigDecimal(row.get(expenseCol));
+            java.math.BigDecimal exp = expenseCol == null ? null : toBigDecimal(row.get(expenseCol));
 
             if (rev != null) {
                 totalRevenue = totalRevenue.add(rev);
@@ -46,17 +55,23 @@ public class AnalyticsService {
             if (exp != null) {
                 totalExpenses = totalExpenses.add(exp);
             }
+            if (rev != null && exp != null) {
+                pairedRevenue = pairedRevenue.add(rev);
+                pairedExpenses = pairedExpenses.add(exp);
+            }
         }
 
-        java.math.BigDecimal netProfit = totalRevenue.subtract(totalExpenses);
+        java.math.BigDecimal netProfit = pairedRevenue.subtract(pairedExpenses);
 
-        results.add(MetricResult.builder().name("Total Revenue").value(totalRevenue).unit("INR").build());
-        results.add(MetricResult.builder().name("Total Expenses").value(totalExpenses).unit("INR").build());
-        results.add(MetricResult.builder().name("Net Profit").value(netProfit).unit("INR").build());
+        results.add(MetricResult.builder().name("Total Revenue").value(totalRevenue).unit(u).build());
+        if (expenseCol != null) {
+            results.add(MetricResult.builder().name("Total Expenses").value(totalExpenses).unit(u).build());
+            results.add(MetricResult.builder().name("Revenue less expenses").value(netProfit).unit(u).build());
+        }
 
-        if (totalRevenue.compareTo(java.math.BigDecimal.ZERO) > 0) {
+        if (expenseCol != null && pairedRevenue.compareTo(java.math.BigDecimal.ZERO) > 0) {
             java.math.BigDecimal margin = netProfit.multiply(new java.math.BigDecimal("100"))
-                    .divide(totalRevenue, 2, java.math.RoundingMode.HALF_UP);
+                    .divide(pairedRevenue, 2, java.math.RoundingMode.HALF_UP);
             results.add(MetricResult.builder().name("Margin").value(margin).unit("%").build());
         }
 
@@ -121,14 +136,21 @@ public class AnalyticsService {
         return recommendations;
     }
 
-    private java.math.BigDecimal toBigDecimal(Object value) {
+    /**
+     * Parses a cell to a decimal, or null when blank or not a number. Accepts thousands separators,
+     * currency symbols/codes, and accounting negatives such as (500). Never guesses at other text.
+     */
+    public java.math.BigDecimal toBigDecimal(Object value) {
         if (value == null) return null;
-        if (value instanceof java.math.BigDecimal) return (java.math.BigDecimal) value;
-        if (value instanceof Number) return new java.math.BigDecimal(value.toString());
-        try {
-            return new java.math.BigDecimal(value.toString().replaceAll("[^0-9.-]", ""));
-        } catch (Exception e) {
-            return null;
-        }
+        if (value instanceof java.math.BigDecimal bd) return bd;
+        if (value instanceof Number n) return new java.math.BigDecimal(n.toString());
+        String t = value.toString().trim();
+        if (t.isEmpty()) return null;
+        boolean negative = t.startsWith("(") && t.endsWith(")");
+        if (negative) t = t.substring(1, t.length() - 1).trim();
+        t = t.replaceAll("^[\\p{Sc}A-Za-z]{1,3}\\s*", "").replaceAll("\\s*(%|[A-Za-z]{3})$", "").replace(",", "").replace(" ", "");
+        if (!t.matches("[+-]?(\\d+\\.?\\d*|\\.\\d+)")) return null;
+        java.math.BigDecimal v = new java.math.BigDecimal(t);
+        return negative ? v.negate() : v;
     }
 }

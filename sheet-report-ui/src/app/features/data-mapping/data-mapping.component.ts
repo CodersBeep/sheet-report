@@ -1,9 +1,10 @@
 import { Component, Input, Output, EventEmitter, OnInit, signal, computed, inject } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { WorkflowStore } from '../../core/services/workflow.store';
 import { ColumnProfile, MappingDataset } from '../../shared/models/dataset.models';
-import { ColumnMapping, BUSINESS_MEANINGS } from '../../shared/models/mapping.models';
+import { ColumnMapping, BUSINESS_MEANINGS, meaningLabel } from '../../shared/models/mapping.models';
 
 @Component({
   selector: 'app-data-mapping',
@@ -13,13 +14,15 @@ import { ColumnMapping, BUSINESS_MEANINGS } from '../../shared/models/mapping.mo
   styleUrl: './data-mapping.component.scss'
 })
 export class DataMappingComponent implements OnInit {
-  private readonly dataset = (inject(Location).getState() as { dataset?: MappingDataset } | null)?.dataset;
+  private readonly store = inject(WorkflowStore);
+  private readonly dataset = this.store.dataset ?? undefined;
   private readonly router = inject(Router);
 
   @Input() profiles: ColumnProfile[] = this.dataset?.profiles ?? [];
   @Input() fileName: string = this.dataset?.fileName ?? 'Dataset';
   @Input() totalRows: number = this.dataset?.totalRows ?? 0;
   @Input() totalColumns: number = this.dataset?.totalColumns ?? 0;
+  readonly warnings = this.dataset?.warnings ?? [];
   readonly previewHeaders = this.dataset?.headers ?? [];
   readonly previewRows = this.dataset?.rows?.slice(0, 10) ?? [];
 
@@ -55,7 +58,7 @@ export class DataMappingComponent implements OnInit {
       duplicateCount: p.duplicateCount,
       isDimension: p.isDimension,
       isMeasure: p.isMeasure,
-      businessMeaning: p.suggestedBusinessMeaning || 'Unmapped / Generic',
+      businessMeaning: meaningLabel(p.suggestedBusinessMeaning),
       userModified: false
     }));
     this.mappings.set(initialMappings);
@@ -68,7 +71,7 @@ export class DataMappingComponent implements OnInit {
           return {
             ...m,
             businessMeaning: newMeaning,
-            userModified: newMeaning !== (this.profiles.find(p => p.columnName === columnName)?.suggestedBusinessMeaning || 'Unmapped / Generic')
+            userModified: newMeaning !== meaningLabel(this.profiles.find(p => p.columnName === columnName)?.suggestedBusinessMeaning)
           };
         }
         return m;
@@ -144,7 +147,8 @@ export class DataMappingComponent implements OnInit {
 
   confirmMappings(): void {
     this.mappingConfirmed.emit(this.mappings());
-    void this.router.navigate(['/builder'], { state: { mappings: this.mappings() } });
+    this.store.mappings = this.mappings();
+    void this.router.navigate(['/builder']);
   }
 
   setFilter(role: 'ALL' | 'DIMENSION' | 'MEASURE' | 'MODIFIED'): void {

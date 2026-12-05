@@ -16,11 +16,13 @@ import java.util.UUID;
 public class IngestionController {
 
     private final IngestionService ingestionService;
+    private final com.sheetreport.auth.CurrentWorkspace current;
 
     @PostMapping("/upload")
     public ResponseEntity<?> uploadDataset(
             @PathVariable("workspaceId") UUID workspaceId,
             @RequestParam("file") MultipartFile file) {
+        current.require(workspaceId);
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "File is empty"));
         }
@@ -35,14 +37,15 @@ public class IngestionController {
                     .rows(dataTable.getRows())
                     .totalRows(dataTable.getRows() != null ? dataTable.getRows().size() : 0)
                     .totalColumns(dataTable.getHeaders() != null ? dataTable.getHeaders().size() : 0)
+                    .warnings(dataTable.getWarnings())
                     .build();
 
             return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
+        } catch (InvalidUploadException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to process file: " + e.getMessage()));
+            return ResponseEntity.unprocessableEntity()
+                    .body(Map.of("error", "Could not read this file. Make sure it is a valid CSV or Excel file."));
         }
     }
 }

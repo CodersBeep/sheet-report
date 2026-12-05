@@ -1,6 +1,9 @@
 package com.sheetreport.report;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
 import java.util.UUID;
 
-public interface ReportVersionRepository extends JpaRepository<ReportVersionEntity, UUID> {}
+public interface ReportVersionRepository extends JpaRepository<ReportVersionEntity, UUID> {
+    List<ReportVersionEntity> findTop50ByWorkspaceIdOrderByCreatedAtDesc(UUID workspaceId);
+}

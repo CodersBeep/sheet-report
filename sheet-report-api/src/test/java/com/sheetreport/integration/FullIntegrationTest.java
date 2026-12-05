@@ -40,7 +40,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@org.springframework.test.context.ContextConfiguration(classes = {com.sheetreport.SheetReportApiApplication.class, TestSecurityConfig.class})
 class FullIntegrationTest {
 
     @LocalServerPort
@@ -75,11 +74,17 @@ class FullIntegrationTest {
 
     private String baseUrl;
     private UUID workspaceId;
+    private String token;
 
     @BeforeEach
     void setUp() {
         baseUrl = "http://localhost:" + port;
-        workspaceId = UUID.randomUUID();
+        // Real sign-up: the endpoints under test now require a token for the user's own workspace.
+        var res = restTemplate.postForEntity(baseUrl + "/api/auth/register",
+                java.util.Map.of("email", "user-" + UUID.randomUUID() + "@example.com", "password", "correct horse battery"), java.util.Map.class);
+        assertEquals(HttpStatus.OK, res.getStatusCode());
+        token = (String) res.getBody().get("token");
+        workspaceId = UUID.fromString((String) res.getBody().get("workspaceId"));
     }
 
     @Test
@@ -145,10 +150,10 @@ class FullIntegrationTest {
                 ))
                 .build();
 
-        String reportId = reportService.createReport(spec);
+        String reportId = reportService.createReport(workspaceId, spec);
         assertNotNull(reportId);
 
-        ReportSpecification retrieved = reportService.getReport(reportId);
+        ReportSpecification retrieved = reportService.getReport(workspaceId, reportId);
         assertNotNull(retrieved);
         assertEquals("Employee Salary Report", retrieved.getTitle());
         assertEquals(3, retrieved.getSections().size());
@@ -168,7 +173,7 @@ class FullIntegrationTest {
                 ))
                 .build();
 
-        String reportId = reportService.createReport(spec);
+        String reportId = reportService.createReport(workspaceId, spec);
         UUID reportVersionId = UUID.fromString(reportId); // In real app, this would be a report version ID
 
         // Trigger export
@@ -240,6 +245,7 @@ class FullIntegrationTest {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.setBearerAuth(token);
 
         HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
@@ -265,6 +271,7 @@ class FullIntegrationTest {
 
         HttpHeaders profileHeaders = new HttpHeaders();
         profileHeaders.setContentType(MediaType.APPLICATION_JSON);
+        profileHeaders.setBearerAuth(token);
         HttpEntity<DataTable> profileRequest = new HttpEntity<>(dataTable, profileHeaders);
 
         ResponseEntity<String> profileResponse = restTemplate.postForEntity(

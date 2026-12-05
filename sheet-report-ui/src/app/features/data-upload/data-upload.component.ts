@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { IngestionService } from '../../core/services/ingestion.service';
 import { ProfilingService } from '../../core/services/profiling.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { WorkflowStore } from '../../core/services/workflow.store';
 import { DataType, MappingDataset } from '../../shared/models/dataset.models';
 
 @Component({
@@ -18,6 +20,8 @@ export class DataUploadComponent {
   private readonly profilingService = inject(ProfilingService);
 
   private readonly router = inject(Router);
+  private readonly store = inject(WorkflowStore);
+  private readonly auth = inject(AuthService);
 
   readonly isDragging = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
@@ -26,6 +30,7 @@ export class DataUploadComponent {
   readonly selectedFile = signal<File | null>(null);
 
   readonly acceptedExtensions = ['.csv', '.xlsx', '.xls'];
+  readonly maxBytes = 10 * 1024 * 1024;
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();
@@ -67,6 +72,17 @@ export class DataUploadComponent {
       return;
     }
 
+    if (file.size > this.maxBytes) {
+      this.errorMessage.set(`This file is ${this.formatFileSize(file.size)}. The limit is 10 MB.`);
+      this.selectedFile.set(null);
+      return;
+    }
+    if (file.size === 0) {
+      this.errorMessage.set('This file is empty.');
+      this.selectedFile.set(null);
+      return;
+    }
+
     this.errorMessage.set(null);
     this.selectedFile.set(file);
   }
@@ -75,8 +91,7 @@ export class DataUploadComponent {
     const file = this.selectedFile();
     if (!file) return;
 
-    // Generate or use default workspaceId
-    const workspaceId = '00000000-0000-0000-0000-000000000000';
+    const workspaceId = this.auth.workspaceId;
 
     this.isLoading.set(true);
     this.statusMessage.set('Uploading file...');
@@ -90,8 +105,9 @@ export class DataUploadComponent {
           rows: uploadRes.rows
         };
 
+        let profilingFailed = false;
         this.profilingService.analyzeDataTable(dataTable).pipe(
-          catchError(() => of(uploadRes.headers.map(columnName => ({
+          catchError(() => { profilingFailed = true; return of(uploadRes.headers.map(columnName => ({
             columnName,
             dataType: DataType.TEXT,
             missingCount: 0,
@@ -99,13 +115,16 @@ export class DataUploadComponent {
             isDimension: true,
             isMeasure: false,
             suggestedBusinessMeaning: 'Unmapped / Generic'
-          }))))
+          })));})
         ).subscribe(profiles => {
           const { fileName, totalRows, totalColumns, headers, rows } = uploadRes;
-          const dataset: MappingDataset = { fileName, totalRows, totalColumns, headers, rows, profiles };
+          const warnings = [...(uploadRes.warnings ?? [])];
+          if (profilingFailed) warnings.push('Column types could not be detected automatically. Check each column\'s role and meaning below.');
+          const dataset: MappingDataset = { fileName, totalRows, totalColumns, headers, rows, profiles, warnings };
           this.isLoading.set(false);
           this.statusMessage.set('');
-          void this.router.navigate(['/mapping'], { state: { dataset } });
+          this.store.dataset = dataset;
+          void this.router.navigate(['/mapping']);
         });
       },
       error: (err) => {

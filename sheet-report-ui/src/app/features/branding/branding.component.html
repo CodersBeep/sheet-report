@@ -1,13 +1,13 @@
-<div class="branding">
-  <label>Logo URL <input [(ngModel)]="config().logoUrl" /></label>
-  <label>Primary Color <input type="color" [(ngModel)]="config().primaryColor" /></label>
-  <label>Secondary Color <input type="color" [(ngModel)]="config().secondaryColor" /></label>
-  <label>Font Family <input [(ngModel)]="config().fontFamily" /></label>
-  <label>Theme
-    <select [(ngModel)]="config().themeName">
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
-  </label>
-  <button (click)="save()">Save</button>
+<div class="page">
+  <header class="page-head"><h2>Branding</h2><p>Logo, colours and font used in exported reports.</p></header>
+  <form class="card grid" (ngSubmit)="save()">
+    <label class="field">Logo URL<input name="logo" [(ngModel)]="config().logoUrl" placeholder="https://…" /></label>
+    <label class="field">Font family<input name="font" [(ngModel)]="config().fontFamily" /></label>
+    <label class="field">Primary colour<input name="p" type="color" [(ngModel)]="config().primaryColor" /></label>
+    <label class="field">Secondary colour<input name="s" type="color" [(ngModel)]="config().secondaryColor" /></label>
+    <label class="field">Theme
+      <select name="theme" [(ngModel)]="config().themeName"><option value="light">Light</option><option value="dark">Dark</option></select>
+    </label>
+    <div class="actions"><button class="btn primary" type="submit">Save branding</button> <span role="status">{{ status() }}</span></div>
+  </form>
 </div>
