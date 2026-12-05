@@ -9,7 +9,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Reads dates from spreadsheet cells. Accepts ISO yyyy-MM-dd (with or without a time), yyyy/MM/dd, M/d/yyyy and M/d/yy.
+ * Reads dates from spreadsheet cells. Accepts ISO yyyy-MM-dd (with or without a time), yyyy/MM/dd, M/d/yyyy and M/d/yy,
+ * and dates with an English month name as bank statements write them: 01 Sep 2026, 1-Sep-26, 1 September 2026,
+ * Sep 1, 2026.
  * Slash dates are read in US order (month first) unless some value in the column has a first component above 12,
  * in which case the whole column is read day first and the caller is told the order was inferred.
  */
@@ -18,6 +20,11 @@ public final class DateParser {
     private static final Pattern ISO = Pattern.compile("^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T ].*)?$");
     private static final Pattern YEAR_FIRST = Pattern.compile("^(\\d{4})/(\\d{1,2})/(\\d{1,2})(?:[T ].*)?$");
     private static final Pattern SLASH = Pattern.compile("^(\\d{1,2})/(\\d{1,2})/(\\d{4}|\\d{2})(?:[T ].*)?$");
+
+    private static final String MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?";
+    private static final Pattern DAY_MONTH_YEAR = Pattern.compile("^(\\d{1,2})[ -]" + MONTH + "[ ,-]+(\\d{4}|\\d{2})$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern MONTH_DAY_YEAR = Pattern.compile("^" + MONTH + " (\\d{1,2}),? (\\d{4})$", Pattern.CASE_INSENSITIVE);
+    private static final List<String> MONTHS = List.of("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
 
     private DateParser() { }
 
@@ -65,11 +72,19 @@ public final class DateParser {
                 if (m.group(3).length() == 2) y += 2000;
                 return dayFirst ? LocalDate.of(y, b, a) : LocalDate.of(y, a, b);
             }
+            m = DAY_MONTH_YEAR.matcher(t);
+            if (m.matches()) return LocalDate.of(year(m.group(3)), month(m.group(2)), Integer.parseInt(m.group(1)));
+            m = MONTH_DAY_YEAR.matcher(t);
+            if (m.matches()) return LocalDate.of(year(m.group(3)), month(m.group(1)), Integer.parseInt(m.group(2)));
         } catch (java.time.DateTimeException invalid) {
             return null; // e.g. 2026-02-31 or month 13
         }
         return null;
     }
+
+    private static int month(String name) { return MONTHS.indexOf(name.substring(0, 3).toLowerCase(java.util.Locale.ROOT)) + 1; }
+
+    private static int year(String y) { return y.length() == 2 ? 2000 + Integer.parseInt(y) : Integer.parseInt(y); }
 
     private static String text(Object o) {
         return o == null ? "" : o.toString().trim();

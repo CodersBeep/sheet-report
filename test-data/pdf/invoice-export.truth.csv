@@ -1,0 +1,151 @@
+Invoice Date,Invoice #,Customer,Region,Hours,Amount (USD),Status
+8/28/2026,INV-1230,Keystone Realty,Midwest,56.8,9940.0,Paid
+8/18/2026,INV-1225,Iris Dental,Midwest,55.4,9695.0,Paid
+8/26/2026,INV-1220,Lakeside Foods,South,52.5,9187.5,Open
+7/7/2026,INV-1208,Delta Logistics,South,50.3,8802.5,Paid
+6/10/2026,INV-1160,Granite Partners,Northeast,48.1,8417.5,Paid
+8/4/2026,INV-1239,Harbor Point,Midwest,55.4,8310.0,Paid
+5/28/2026,INV-1134,Evergreen Health,West,47.1,8242.5,Open
+8/24/2026,INV-1235,Juniper Labs,Northeast,54.0,8100.0,Paid
+4/10/2026,INV-1111,Acme Corp,Midwest,46.0,8050.0,Overdue
+5/8/2026,INV-1138,Granite Partners,South,45.9,8032.5,Overdue
+7/15/2026,INV-1183,Evergreen Health,West,53.0,7950.0,Paid
+7/12/2026,INV-1196,Granite Partners,Midwest,53.0,7950.0,Paid
+8/4/2026,INV-1213,Harbor Point,Midwest,45.4,7945.0,Overdue
+7/21/2026,INV-1202,Juniper Labs,West,44.9,7857.5,Paid
+4/22/2026,INV-1109,Delta Logistics,West,44.8,7840.0,Paid
+4/26/2026,INV-1114,Acme Corp,Midwest,44.8,7840.0,Overdue
+5/10/2026,INV-1132,Cedar & Pine,Midwest,44.6,7805.0,Paid
+,INV-1166,Juniper Labs,West,50.7,7605.0,Paid
+8/19/2026,INV-1214,Iris Dental,South,42.6,7455.0,Overdue
+4/16/2026,INV-1106,Acme Corp,Midwest,42.5,7437.5,Paid
+7/9/2026,INV-1182,Evergreen Health,South,42.2,7385.0,Paid
+7/8/2026,INV-1198,Lakeside Foods,Midwest,42.2,7385.0,Open
+7/15/2026,INV-1201,Granite Partners,South,49.0,7350.0,Open
+2/11/2026,INV-1034,Iris Dental,South,41.3,7227.5,Overdue
+6/27/2026,INV-1161,Blue Harbor LLC,South,40.3,7052.5,Open
+6/28/2026,INV-1174,Granite Partners,Midwest,46.8,7020.0,Open
+1/25/2026,INV-1027,Fulton Media,West,40.0,7000.0,Paid
+2/26/2026,INV-1057,Evergreen Health,Northeast,39.2,6860.0,Paid
+6/23/2026,INV-1162,Lakeside Foods,Midwest,44.2,6630.0,Open
+8/2/2026,INV-1215,Keystone Realty,Northeast,44.0,6600.0,Paid
+8/20/2026,INV-1219,Iris Dental,West,44.0,6600.0,Paid
+6/24/2026,INV-1176,Blue Harbor LLC,Northeast,37.7,6597.5,Open
+3/2/2026,INV-1064,Iris Dental,South,43.7,6555.0,Open
+7/11/2026,INV-1209,Acme Corp,Midwest,54.4,6528.0,Paid
+8/6/2026,INV-1232,Keystone Realty,West,54.0,6480.0,Paid
+1/17/2026,INV-1004,Delta Logistics,West,37.0,6475.0,Paid
+4/21/2026,INV-1118,Harbor Point,West,42.5,6375.0,Open
+5/3/2026,INV-1149,Lakeside Foods,Midwest,36.0,6300.0,Overdue
+8/14/2026,INV-1226,Lakeside Foods,Northeast,41.2,6180.0,Paid
+6/6/2026,INV-1180,Juniper Labs,South,33.8,5915.0,Open
+5/4/2026,INV-1136,Harbor Point,Northeast,33.5,5862.5,Overdue
+8/9/2026,INV-1238,Blue Harbor LLC,Midwest,48.3,5796.0,Open
+4/18/2026,INV-1102,Juniper Labs,Northeast,31.9,5582.5,Paid
+5/20/2026,INV-1147,Blue Harbor LLC,West,37.2,5580.0,Paid
+2/6/2026,INV-1031,Juniper Labs,West,37.1,5565.0,Paid
+2/8/2026,INV-1043,Iris Dental,Northeast,31.8,5565.0,Paid
+7/1/2026,INV-1207,Delta Logistics,South,31.3,5477.5,Overdue
+6/2/2026,INV-1157,Fulton Media,West,45.5,5460.0,Open
+8/14/2026,INV-1222,Granite Partners,Midwest,31.2,5460.0,Paid
+8/12/2026,INV-1223,Blue Harbor LLC,Northeast,45.4,5448.0,Paid
+5/18/2026,INV-1127,Lakeside Foods,Midwest,36.0,5400.0,Paid
+2/4/2026,INV-1039,Fulton Media,West,30.7,5372.5,Open
+7/22/2026,INV-1197,Acme Corp,Midwest,43.5,5220.0,Overdue
+6/13/2026,INV-1170,Acme Corp,South,42.9,5148.0,Overdue
+4/8/2026,INV-1100,Harbor Point,Northeast,34.2,5130.0,Open
+8/20/2026,INV-1227,Blue Harbor LLC,South,34.1,5115.0,Paid
+3/6/2026,INV-1069,Acme Corp,West,29.1,5092.5,Paid
+7/21/2026,INV-1189,Harbor Point,Northeast,28.6,5005.0,Overdue
+2/22/2026,INV-1053,Fulton Media,Northeast,32.9,4935.0,Paid
+3/24/2026,INV-1075,Juniper Labs,Northeast,32.5,4875.0,Open
+6/10/2026,INV-1178,Granite Partners,South,32.5,4875.0,Paid
+2/13/2026,INV-1046,Evergreen Health,West,27.6,4830.0,Paid
+8/8/2026,INV-1240,Acme Corp,Northeast,56.8,4828.0,Paid
+TBD,INV-1221,Fulton Media,West,39.8,4776.0,Open
+5/18/2026,INV-1124,Keystone Realty,West,39.7,4764.0,Open
+8/12/2026,INV-1229,Juniper Labs,South,27.0,4725.0,Open
+1/13/2026,INV-1011,Keystone Realty,Midwest,31.0,4650.0,Paid
+3/20/2026,INV-1081,Iris Dental,Northeast,30.2,4530.0,Paid
+3/2/2026,INV-1061,Cedar & Pine,Midwest,25.8,4515.0,Paid
+6/16/2026,INV-1173,Juniper Labs,West,29.9,4485.0,Paid
+8/6/2026,INV-1231,Fulton Media,Midwest,29.8,4470.0,Paid
+7/25/2026,INV-1194,Iris Dental,Midwest,36.7,4404.0,Paid
+7/8/2026,INV-1185,Fulton Media,Midwest,51.7,4394.5,Paid
+4/15/2026,INV-1120,Juniper Labs,West,36.6,4392.0,Paid
+1/20/2026,INV-1013,Lakeside Foods,South,36.0,4320.0,Paid
+5/26/2026,INV-1145,Blue Harbor LLC,South,36.0,4320.0,Paid
+6/14/2026,INV-1153,Keystone Realty,Northeast,28.6,4290.0,Paid
+5/12/2026,INV-1122,Evergreen Health,Midwest,28.5,4275.0,Overdue
+2/3/2026,INV-1036,Blue Harbor LLC,South,24.4,4270.0,Paid
+1/13/2026,INV-1007,Fulton Media,Midwest,24.0,4200.0,Paid
+6/17/2026,INV-1179,Keystone Realty,South,49.4,4199.0,Paid
+3/15/2026,INV-1090,Keystone Realty,Midwest,34.7,4164.0,Open
+3/5/2026,INV-1065,Fulton Media,Northeast,23.5,4112.5,Paid
+1/25/2026,INV-1025,Blue Harbor LLC,Midwest,34.0,4080.0,Overdue
+2/2/2026,INV-1048,Acme Corp,Northeast,23.3,4077.5,Overdue
+4/8/2026,INV-1094,Fulton Media,Northeast,27.1,4065.0,Paid
+7/4/2026,INV-1200,Iris Dental,South,23.1,4042.5,Open
+3/25/2026,INV-1072,Keystone Realty,West,26.9,4035.0,Overdue
+8/15/2026,INV-1237,Juniper Labs,West,46.9,3986.5,Open
+4/2/2026,INV-1097,Granite Partners,Northeast,33.0,3960.0,Overdue
+3/22/2026,INV-1084,Iris Dental,Midwest,22.4,3920.0,Paid
+3/10/2026,INV-1082,Juniper Labs,Midwest,32.5,3900.0,Open
+4/27/2026,INV-1119,Delta Logistics,Northeast,26.0,3900.0,Paid
+2/10/2026,INV-1056,Iris Dental,Midwest,31.8,3816.0,Overdue
+3/5/2026,INV-1080,Keystone Realty,West,31.4,3768.0,Paid
+6/4/2026,INV-1156,Acme Corp,West,44.2,3757.0,Open
+1/18/2026,INV-1009,Juniper Labs,South,25.0,3750.0,Paid
+4/20/2026,INV-1091,Harbor Point,South,43.7,3714.5,Open
+2/15/2026,INV-1042,Cedar & Pine,Midwest,30.7,3684.0,Open
+4/5/2026,INV-1095,Lakeside Foods,South,30.7,3684.0,Paid
+6/6/2026,INV-1152,Blue Harbor LLC,West,42.9,3646.5,Paid
+6/11/2026,INV-1154,Evergreen Health,West,42.9,n/a,Overdue
+3/1/2026,INV-1071,Fulton Media,Midwest,30.2,3624.0,Paid
+8/1/2026,INV-1211,Juniper Labs,Midwest,24.1,3615.0,Paid
+4/28/2026,INV-1099,Lakeside Foods,South,42.5,3612.5,Open
+6/27/2026,INV-1163,Delta Logistics,West,41.6,3536.0,Overdue
+3/24/2026,INV-1062,Lakeside Foods,West,41.4,3519.0,Overdue
+8/16/2026,INV-1216,Keystone Realty,Northeast,41.2,3502.0,Open
+3/14/2026,INV-1087,Harbor Point,West,29.1,3492.0,Paid
+1/22/2026,INV-1023,Blue Harbor LLC,Midwest,23.0,3450.0,Open
+6/25/2026,INV-1158,Evergreen Health,South,19.5,3412.5,Paid
+1/26/2026,INV-1021,Blue Harbor LLC,West,40.0,3400.0,Open
+3/17/2026,INV-1077,Granite Partners,Northeast,28.0,3360.0,Paid
+3/1/2026,INV-1086,Harbor Point,Northeast,19.0,3325.0,Open
+4/28/2026,INV-1116,Blue Harbor LLC,West,38.9,3306.5,Paid
+5/4/2026,INV-1129,Blue Harbor LLC,South,27.3,3276.0,Paid
+5/13/2026,INV-1139,Evergreen Health,West,37.2,3162.0,Paid
+1/4/2026,INV-1028,Delta Logistics,Northeast,21.0,3150.0,Paid
+2/26/2026,INV-1041,Delta Logistics,South,18.0,3150.0,Overdue
+2/3/2026,INV-1050,Granite Partners,Northeast,18.0,3150.0,Overdue
+5/23/2026,INV-1126,Keystone Realty,Midwest,26.0,3120.0,Open
+3/1/2026,INV-1068,Granite Partners,South,25.8,3096.0,Paid
+1/24/2026,INV-1008,Blue Harbor LLC,West,36.0,3060.0,Paid
+7/2/2026,INV-1203,Harbor Point,West,20.4,3060.0,Paid
+2/9/2026,INV-1055,Blue Harbor LLC,South,25.4,3048.0,Paid
+4/15/2026,INV-1092,Keystone Realty,Midwest,20.1,3015.0,Overdue
+5/27/2026,INV-1131,Delta Logistics,Midwest,24.8,2976.0,Paid
+1/20/2026,INV-1022,Evergreen Health,Northeast,35.0,2975.0,Paid
+6/19/2026,INV-1151,Harbor Point,West,16.9,2957.5,Paid
+7/21/2026,INV-1188,Keystone Realty,South,24.5,2940.0,Paid
+2/10/2026,INV-1059,Delta Logistics,Midwest,24.4,2928.0,Overdue
+7/15/2026,INV-1184,Granite Partners,West,19.0,2850.0,Paid
+3/27/2026,INV-1085,Delta Logistics,South,23.5,2820.0,Paid
+4/3/2026,INV-1096,Fulton Media,West,33.0,2805.0,Open
+1/27/2026,INV-1015,Acme Corp,Midwest,16.0,2800.0,Open
+8/14/2026,INV-1234,Cedar & Pine,Midwest,32.7,2779.5,Paid
+4/22/2026,INV-1112,Lakeside Foods,South,31.9,2711.5,Paid
+2/7/2026,INV-1052,Evergreen Health,West,18.0,2700.0,Paid
+4/16/2026,INV-1093,Harbor Point,Northeast,22.4,2688.0,Paid
+2/18/2026,INV-1032,Granite Partners,Midwest,22.3,2676.0,Open
+7/5/2026,INV-1210,Blue Harbor LLC,Northeast,17.7,2655.0,Paid
+6/15/2026,INV-1167,Fulton Media,West,31.2,2652.0,Open
+6/11/2026,INV-1168,Juniper Labs,West,22.1,2652.0,Paid
+1/9/2026,INV-1016,Juniper Labs,Midwest,15.0,2625.0,Paid
+7/19/2026,INV-1181,Harbor Point,Midwest,21.8,2616.0,Open
+5/22/2026,INV-1141,Delta Logistics,South,14.9,2607.5,Overdue
+6/9/2026,INV-1165,Iris Dental,Midwest,29.9,2541.5,Paid
+6/15/2026,INV-1172,Granite Partners,South,14.3,2502.5,Paid
+8/5/2026,INV-1218,Evergreen Health,Midwest,14.2,2485.0,Open
+7/17/2026,INV-1192,Evergreen Health,West,16.3,2445.0,Paid

@@ -29,7 +29,7 @@ export class DataUploadComponent {
   readonly errorMessage = signal<string | null>(null);
   readonly selectedFile = signal<File | null>(null);
 
-  readonly acceptedExtensions = ['.csv', '.xlsx', '.xls'];
+  readonly acceptedExtensions = ['.csv', '.xlsx', '.xls', '.pdf'];
   readonly maxBytes = 10 * 1024 * 1024;
 
   onDragOver(event: DragEvent): void {
@@ -67,7 +67,7 @@ export class DataUploadComponent {
     const isValid = this.acceptedExtensions.some(ext => fileName.endsWith(ext));
 
     if (!isValid) {
-      this.errorMessage.set('Invalid file type. Please upload a CSV or Excel (.xlsx, .xls) file.');
+      this.errorMessage.set('Upload a CSV, Excel (.xlsx, .xls) or PDF file.');
       this.selectedFile.set(null);
       return;
     }

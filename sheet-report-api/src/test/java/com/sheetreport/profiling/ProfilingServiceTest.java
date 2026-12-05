@@ -72,4 +72,21 @@ class ProfilingServiceTest {
         assertEquals(1, profile.getMissingCount());
         assertEquals(1, profile.getDuplicateCount());
     }
+
+    @Test
+    void bankStatementColumnsAreAmountsNotIdsAndMonthNameDatesAreDates() {
+        DataTable table = DataTable.builder()
+                .headers(List.of("Date", "Paid out", "Paid in", "Balance", "ProductID", "Invoice #"))
+                .rows(List.of(Map.of("Date", "01 Sep 2026", "Paid out", "990.08", "Paid in", "", "Balance", "23509.92",
+                        "ProductID", "P-1", "Invoice #", "INV-1")))
+                .build();
+        Map<String, ColumnProfile> p = new java.util.HashMap<>();
+        profilingService.profile(table).forEach(c -> p.put(c.getColumnName(), c));
+        assertEquals(DataType.DATE, p.get("Date").getDataType());
+        assertEquals("currency_amount", p.get("Paid out").getSuggestedBusinessMeaning());
+        assertEquals("currency_amount", p.get("Paid in").getSuggestedBusinessMeaning());
+        assertEquals("currency_amount", p.get("Balance").getSuggestedBusinessMeaning());
+        assertEquals("identifier", p.get("ProductID").getSuggestedBusinessMeaning());
+        assertEquals("identifier", p.get("Invoice #").getSuggestedBusinessMeaning());
+    }
 }

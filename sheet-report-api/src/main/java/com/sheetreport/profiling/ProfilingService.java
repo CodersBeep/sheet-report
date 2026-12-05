@@ -62,7 +62,9 @@ public class ProfilingService {
                 return DataType.NUMBER;
             }
             // Date check (e.g. 2023-01-01, 01/01/2023)
-            if (str.matches("^\\d{4}-\\d{2}-\\d{2}$") || str.matches("^\\d{2}/\\d{2}/\\d{4}$")) {
+            if (str.matches("^\\d{4}-\\d{2}-\\d{2}$") || str.matches("^\\d{2}/\\d{2}/\\d{4}$")
+                    || (str.matches("(?i)^\\d{1,2}[ -][a-z]{3,9}\\.?[ ,-]+\\d{2,4}$|^[a-z]{3,9}\\.? \\d{1,2},? \\d{4}$")
+                        && com.sheetreport.analytics.DateParser.parse(str, false) != null)) {
                 return DataType.DATE;
             }
         }
@@ -75,11 +77,13 @@ public class ProfilingService {
         // only flagged as a money column and the user decides what it means.
         if (h.contains("expense") || h.contains("cost")) return "expenses";
         if (h.contains("revenue") || h.contains("sales")) return "revenue";
-        if (h.contains("price") || h.contains("amount")) return "currency_amount";
+        if (h.contains("price") || h.contains("amount")
+                || h.matches(".*\\b(paid (in|out)|debit|credit|deposits?|withdrawals?|balance)\\b.*")) return "currency_amount";
         if (h.contains("date") || h.contains("time") || h.contains("created") || h.contains("updated") || dataType == DataType.DATE) {
             return "dates";
         }
-        if (h.contains("id") || h.contains("code") || h.contains("key")) {
+        // Whole words only: "Paid out" is not an ID.
+        if (h.matches(".*\\b(id|code|key)\\b.*") || h.endsWith("_id") || header.matches(".*[a-z](ID|Id)$") || h.matches(".*\\bno\\.?$|.*#.*")) {
             return "identifier";
         }
         if (h.contains("name") || h.contains("category") || h.contains("type") || h.contains("status")) {

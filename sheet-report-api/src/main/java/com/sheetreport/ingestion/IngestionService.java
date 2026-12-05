@@ -59,12 +59,31 @@ public class IngestionService {
         } else if (name.endsWith(".xls")) {
             requireSignature(data, new int[]{0xD0, 0xCF, 0x11, 0xE0}, "an .xls workbook");
             raw = parseExcel(data);
+        } else if (name.endsWith(".pdf")) {
+            requireSignature(data, new int[]{0x25, 0x50, 0x44, 0x46}, "a PDF");
+            raw = parsePdf(data);
         } else if (name.endsWith(".xlsm") || name.endsWith(".xlsb")) {
             throw new InvalidUploadException("Macro-enabled and binary workbooks are not supported. Save the file as .xlsx or .csv and upload that.");
         } else {
-            throw new InvalidUploadException("Unsupported file type. Upload a .csv, .xlsx or .xls file.");
+            throw new InvalidUploadException("Unsupported file type. Upload a .csv, .xlsx, .xls or .pdf file.");
         }
         return finish(raw);
+    }
+
+    /** The main table of a text-based PDF; what was cleaned up is reported as warnings for the user to check. */
+    private Raw parsePdf(byte[] data) {
+        PdfTableReader.Result r;
+        try {
+            r = PdfTableReader.read(new java.io.ByteArrayInputStream(data));
+        } catch (IOException e) {
+            throw new InvalidUploadException("This PDF could not be read. It may be damaged; try exporting it again.");
+        }
+        List<List<Object>> rows = new ArrayList<>();
+        for (var row : r.rows()) rows.add(new ArrayList<>(row.values()));
+        List<String> warnings = new ArrayList<>();
+        warnings.add("Read " + r.rows().size() + " rows from a " + r.pages() + "-page PDF. Check a few against the PDF before building the report.");
+        warnings.addAll(r.notes());
+        return new Raw(new ArrayList<>(r.header()), rows, warnings);
     }
 
     // ---- shared validation ------------------------------------------------------------------------------

@@ -12,7 +12,7 @@
        (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)"
        (click)="fileInput.click()" tabindex="0" role="button" aria-label="Choose a file to upload or drop one here"
        (keydown.enter)="fileInput.click()" (keydown.space)="fileInput.click(); $event.preventDefault()">
-    <input #fileInput type="file" accept=".csv,.xlsx,.xls" class="file-input" (change)="onFileSelected($event)" />
+    <input #fileInput type="file" accept=".csv,.xlsx,.xls,.pdf" class="file-input" (change)="onFileSelected($event)" />
 
     @if (isLoading()) {
       <div class="state" (click)="$event.stopPropagation()">
@@ -34,7 +34,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
         </span>
         <p class="state-title"><span class="link">Choose a file</span> or drag it here</p>
-        <p class="state-sub">CSV, XLSX or XLS · up to 10 MB and 10,000 rows</p>
+        <p class="state-sub">CSV, Excel or a PDF with a table, up to 10 MB and 10,000 rows</p>
       </div>
     }
   </div>
