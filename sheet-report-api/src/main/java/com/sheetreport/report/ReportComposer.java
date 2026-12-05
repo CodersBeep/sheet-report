@@ -253,6 +253,9 @@ public class ReportComposer {
     /** "Jul 1 – Aug 19, 2026", or with the year on both ends when they differ. */
     private static String rangeLabel(LocalDate from, LocalDate to) {
         DateTimeFormatter shortFmt = DateTimeFormatter.ofPattern("MMM d", Locale.US);
+        if (from.getYear() == to.getYear() && from.getMonth() == to.getMonth()) {
+            return shortFmt.format(from) + "\u2013" + to.getDayOfMonth() + ", " + to.getYear(); // Aug 1–19, 2026
+        }
         if (from.getYear() == to.getYear()) return shortFmt.format(from) + " \u2013 " + LONG_DATE.format(to);
         return LONG_DATE.format(from) + " \u2013 " + LONG_DATE.format(to);
     }
@@ -492,18 +495,23 @@ public class ReportComposer {
                 .findFirst().ifPresent(s -> {
                     MetricResult rev = metric(s, "Total Revenue");
                     if (rev == null) return;
-                    StringBuilder sb = new StringBuilder("In ").append(s.getCurrentPeriodLabel()).append(", revenue was ")
+                    // "Revenue for Aug 2026 was $1,500, up 50% from $1,000 in Jul 2026."
+                    // "Revenue for Aug 1–28, 2026 was $28,742.70, up 5% from $27,374 for Jul 1–28, 2026."
+                    StringBuilder sb = new StringBuilder("Revenue for ").append(s.getCurrentPeriodLabel()).append(" was ")
                             .append(MetricFormat.format(rev.getValue(), rev.getUnit()));
                     String prev = s.getPreviousPeriodLabel();
+                    String when = prev == null ? null : (isDateRange(prev) ? " for " : " in ") + prev;
+                    String before = rev.getPreviousValue() == null ? "" : MetricFormat.format(rev.getPreviousValue(), rev.getUnit());
                     if (prev == null) {
                         sb.append(", with no earlier period to compare with");
                     } else if (rev.getChange() == null) {
-                        sb.append(", compared with ").append(MetricFormat.format(rev.getPreviousValue(), rev.getUnit())).append(" in ").append(prev);
+                        sb.append(", compared with ").append(before).append(when);
                     } else if (rev.getChange().signum() == 0) {
-                        sb.append(", unchanged from ").append(prev);
+                        sb.append(", the same as").append(when);
                     } else {
                         sb.append(rev.getChange().signum() > 0 ? ", up " : ", down ")
-                                .append(MetricFormat.format(rev.getChange().abs(), "%")).append(" from ").append(prev);
+                                .append(MetricFormat.format(rev.getChange().abs(), "%")).append(" from ")
+                                .append(before.isEmpty() ? prev : before + when);
                     }
                     lead.add(sb.append('.').toString());
                 });
@@ -531,6 +539,9 @@ public class ReportComposer {
         }
         return null;
     }
+
+    /** A day range such as "Aug 1–28, 2026", as opposed to a whole period such as "Aug 2026" or "Q3 2026". */
+    private static boolean isDateRange(String label) { return label.contains(","); }
 
     private static MetricResult metric(ReportSpecification.Section s, String name) {
         return s.getMetrics().stream().filter(m -> name.equals(m.getName())).findFirst().orElse(null);

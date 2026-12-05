@@ -253,7 +253,7 @@ class ReportPeriodAndGroupingTest {
         assertEquals("pts", margin.getChangeUnit());
         assertDecimal("25.00", metric(kpi, "Total Expenses").getChange()); // 750 vs 600
         assertTrue(kpi.getMetrics().stream().noneMatch(m -> m.getName().startsWith("Growth")));
-        assertEquals("In Aug 2026, revenue was $1,500, up 50% from Jul 2026.", out.getSections().get(1).getText().replaceFirst("^This report covers [^.]*\\. ", ""));
+        assertEquals("Revenue for Aug 2026 was $1,500, up 50% from $1,000 in Jul 2026.", out.getSections().get(1).getText().replaceFirst("^This report covers [^.]*\\. ", ""));
     }
 
     @Test
@@ -492,7 +492,7 @@ class ReportPeriodAndGroupingTest {
         assertDecimal("166.67", rev.getChange());
         var summary = composer.compose(spec("Date", "QUARTER", "USD", section("kpi").revenueColumn("Revenue").compare(true).build(),
                 section("summary").build()), t).getSections().get(1).getText();
-        assertTrue(summary.contains("In Jul 1 \u2013 Aug 19, 2026, revenue was $800, up 166.67% from Apr 1 \u2013 May 19, 2026."), summary);
+        assertTrue(summary.contains("Revenue for Jul 1 \u2013 Aug 19, 2026 was $800, up 166.67% from $300 for Apr 1 \u2013 May 19, 2026."), summary);
     }
 
     @Test
@@ -503,8 +503,8 @@ class ReportPeriodAndGroupingTest {
         var out = composer.compose(spec("Date", "MONTH", "USD",
                 section("kpi").revenueColumn("Revenue").costColumn("Cost").compare(true).build()), t);
         var s = out.getSections().get(0);
-        assertEquals("Aug 1 \u2013 Aug 19, 2026", s.getCurrentPeriodLabel());
-        assertEquals("Jul 1 \u2013 Jul 19, 2026", s.getPreviousPeriodLabel());
+        assertEquals("Aug 1\u201319, 2026", s.getCurrentPeriodLabel());
+        assertEquals("Jul 1\u201319, 2026", s.getPreviousPeriodLabel());
         var rev = metric(s, "Total Revenue");
         assertDecimal("200", rev.getValue());
         assertDecimal("100", rev.getPreviousValue());
@@ -521,7 +521,7 @@ class ReportPeriodAndGroupingTest {
                 row("Date", "2026-02-10", "Revenue", 100), row("Date", "2026-02-28", "Revenue", 100),
                 row("Date", "2026-03-30", "Revenue", 50)));
         var s = compare("MONTH", t);
-        assertEquals("Feb 1 \u2013 Feb 28, 2026", s.getPreviousPeriodLabel());
+        assertEquals("Feb 1\u201328, 2026", s.getPreviousPeriodLabel());
         assertDecimal("200", metric(s, "Total Revenue").getPreviousValue());
     }
 
