@@ -108,6 +108,53 @@ class HtmlReportRendererTest {
         assertTrue(html.contains(">Jan 2026<"));
     }
 
+    @Test void hoursAxisAndLabelsHaveNoCurrencyButRevenueCostAndAmountDo() {
+        var hours = section("chart", "Hours by month").groupBy("Date").chartType("line").labels(List.of("Jan 2026", "Feb 2026"))
+                .series(List.of(series("Hours", "500", "1500"))).build();
+        ReportSpecification sp = spec(hours);
+        sp.setPeriodColumn("Date");
+        sp.setCurrency("USD");
+        String html = svc.toHtml(sp);
+        assertTrue(html.contains(">1,500<") && !html.contains("$"), "no currency on an hours axis");
+        var bars = section("chart", "Hours by person").groupBy("Person").labels(List.of("A")).series(List.of(series("Hours", "1500"))).build();
+        sp.setSections(List.of(bars));
+        html = svc.toHtml(sp);
+        assertTrue(html.contains(">1,500<") && !html.contains("$"));
+        var money = section("chart", "Rev").groupBy("Date").chartType("line").labels(List.of("Jan 2026", "Feb 2026"))
+                .series(List.of(series("Amount (USD)", "500", "1500"))).build();
+        sp.setSections(List.of(money));
+        assertTrue(svc.toHtml(sp).contains(">$1,500<"));
+    }
+
+    @Test void revenueCostAndAmountTablesShowTheCurrencyAndInrUsesTheRupee() {
+        var t = section("table", "By branch").groupBy("Branch").labels(List.of("North"))
+                .series(List.of(series("Revenue", "2865278"), series("Cost", "84882.5"), series("Hours", "1200")))
+                .totals(vals("2865278", "84882.5", "1200")).build();
+        ReportSpecification sp = spec(t);
+        sp.setCurrency("INR");
+        String html = svc.toHtml(sp);
+        assertTrue(html.contains(">\u20b92,865,278<") && html.contains(">\u20b984,882.50<") && html.contains(">1,200<"), html);
+        var usd = section("table", "T").groupBy("B").labels(List.of("N")).series(List.of(series("Amount (USD)", "84882.5"))).build();
+        sp.setCurrency("USD");
+        sp.setSections(List.of(usd));
+        assertTrue(svc.toHtml(sp).contains(">$84,882.50<"));
+    }
+
+    @Test void kpiRevenueAndCostColumnsAreMoneyWhateverTheirNames() {
+        var kpi = section("kpi", "K").revenueColumn("Takings").costColumn("Outgoings").build();
+        var t = section("table", "T").groupBy("B").labels(List.of("N")).series(List.of(series("Takings", "10"), series("Widgets", "10"))).build();
+        ReportSpecification sp = spec(kpi, t);
+        sp.setCurrency("USD");
+        String html = svc.toHtml(sp);
+        assertTrue(html.contains(">$10<") && html.contains(">10<"));
+    }
+
+    @Test void moneyRuleSeparatesAmountsFromCounts() {
+        for (String n : List.of("Revenue", "Cost", "Amount (USD)", "Unit Price", "Sales", "Fee INR", "$ Spend")) assertTrue(MoneyColumns.isMoney(n, List.of()), n);
+        for (String n : List.of("Hours", "Units Sold", "Qty", "Quantity", "Order Count", "Days", "Number of Orders", "Total Hours", "Branch")) assertFalse(MoneyColumns.isMoney(n, List.of()), n);
+        assertTrue(MoneyColumns.isMoney("Takings", List.of("takings")));
+    }
+
     @Test void lineChartThinsXLabelsToTwelve() {
         List<String> labels = new ArrayList<>();
         List<String> values = new ArrayList<>();
@@ -121,7 +168,7 @@ class HtmlReportRendererTest {
         assertTrue(shown <= 12 && shown >= 6, "shown " + shown);
     }
 
-    @Test void currencyAppliesOnlyToASingleSeries() {
+    @Test void currencyAppliesOnlyToMoneySeries() {
         var one = section("chart", "One").groupBy("Customer").labels(List.of("A")).series(List.of(series("Amount", "1500"))).build();
         var two = section("chart", "Two").groupBy("Customer").labels(List.of("A"))
                 .series(List.of(series("Amount", "1500"), series("Hours", "20"))).build();
@@ -130,7 +177,7 @@ class HtmlReportRendererTest {
         assertTrue(svc.toHtml(sp).contains(">$1,500<"));
         sp.setSections(List.of(two));
         String html = svc.toHtml(sp);
-        assertTrue(html.contains(">1,500<") && !html.contains("$1,500"));
+        assertTrue(html.contains(">$1,500<") && html.contains(">20<") && !html.contains("$20"), "Amount is money, Hours is not");
         sp.setCurrency(null);
         sp.setSections(List.of(one));
         assertTrue(svc.toHtml(sp).contains(">1,500<"));

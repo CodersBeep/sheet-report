@@ -6,8 +6,9 @@ export function formatMetric(value: number | null | undefined, unit: string | un
   const u = (unit ?? '').trim();
   if (u === '%') return `${nf.format(value)}%`;
   if (/^[A-Z]{3}$/.test(u)) {
+    const whole = Math.round(value * 100) % 100 === 0; // money: no decimals, or exactly two
     try {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: u, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: u, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(value);
     } catch { /* not a real currency code: show as a unit below */ }
   }
   return u ? `${nf.format(value)} ${u}` : nf.format(value);

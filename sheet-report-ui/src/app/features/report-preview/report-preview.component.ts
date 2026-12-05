@@ -5,6 +5,7 @@ import { ReportService } from '../../core/services/report.service';
 import type { EChartsOption } from 'echarts';
 import { apiError } from '../../core/api-error';
 import { formatComparison, formatMetric, formatPeriod } from '../../shared/format';
+import { isMoneyName } from '../../shared/units';
 import { EchartDirective } from '../../shared/echart.directive';
 import { ReportSection, ReportSpecification } from '../../shared/models/report.models';
 
@@ -47,7 +48,7 @@ export class ReportPreviewComponent implements OnInit {
     const base = {
       color: PAPER.series,
       textStyle: { color: PAPER.text, fontFamily: 'Manrope Variable, system-ui, sans-serif' },
-      tooltip: { trigger: 'axis' as const, valueFormatter: (v: unknown) => typeof v === 'number' ? fmt(v) : 'n/a' },
+      tooltip: { trigger: 'axis' as const },
       legend: { top: 0, textStyle: { color: PAPER.text } }
     };
     if (isPeriod) {
@@ -57,6 +58,7 @@ export class ReportPreviewComponent implements OnInit {
         xAxis: { type: 'category' as const, data: labels, axisLine: { lineStyle: { color: PAPER.grid } } },
         yAxis: { type: 'value' as const, axisLabel: { formatter: (v: number) => fmt(v) }, splitLine: { lineStyle: { color: PAPER.grid } } },
         series: series.map(x => ({
+          tooltip: { valueFormatter: (v: unknown) => typeof v === 'number' ? this.seriesFormatter(x.name)(v) : 'n/a' },
           name: x.name, type: 'line' as const, data: x.values, connectNulls: false,
           symbol: 'circle', symbolSize: 8, lineStyle: { width: 3 }
         }))
@@ -73,9 +75,10 @@ export class ReportPreviewComponent implements OnInit {
         axisLabel: { width: 130, overflow: 'truncate' as const, ellipsis: '…' }
       },
       series: series.map(x => ({
+        tooltip: { valueFormatter: (v: unknown) => typeof v === 'number' ? this.seriesFormatter(x.name)(v) : 'n/a' },
         name: x.name, type: 'bar' as const, data: x.values,
         itemStyle: { borderRadius: [0, 4, 4, 0] }, barMaxWidth: 28,
-        label: { show: true, position: 'right' as const, color: PAPER.text, formatter: (p: { value?: unknown }) => typeof p.value === 'number' ? fmt(p.value) : '' }
+        label: { show: true, position: 'right' as const, color: PAPER.text, formatter: (p: { value?: unknown }) => typeof p.value === 'number' ? this.seriesFormatter(x.name)(p.value) : '' }
       }))
     };
   }
@@ -89,15 +92,28 @@ export class ReportPreviewComponent implements OnInit {
     return s.groupBy ? Math.max(0, (s.series?.length ?? 0) - MAX_SERIES) : 0;
   }
 
-  /** Money format only when it is unambiguous: a report currency and exactly one series. */
-  private valueFormatter(s: ReportSection): (v: number) => string {
+  /** Columns the report's KPIs treat as revenue or cost: always money. */
+  private kpiColumns(): (string | undefined)[] {
+    return (this._spec()?.sections ?? []).flatMap(x => [x.revenueColumn, x.costColumn]);
+  }
+  private seriesUnit(name: string | undefined): string | undefined {
     const currency = this._spec()?.currency;
-    const unit = currency && this.visibleSeries(s).length === 1 ? currency : undefined;
+    return currency && isMoneyName(name, this.kpiColumns()) ? currency : undefined;
+  }
+  /** The value axis shows currency only when every charted series is money. */
+  private valueFormatter(s: ReportSection): (v: number) => string {
+    const shown = this.visibleSeries(s);
+    const unit = shown.length > 0 && shown.every(x => this.seriesUnit(x.name)) ? this._spec()?.currency : undefined;
     return v => formatMetric(v, unit);
   }
-  cell(s: ReportSection, v: number | null | undefined): string {
-    const currency = this._spec()?.currency;
-    return formatMetric(v, currency && (s.series?.length ?? 0) === 1 ? currency : undefined);
+  /** Per-series formatter for tooltips and bar labels. */
+  private seriesFormatter(name: string | undefined): (v: number) => string {
+    const unit = this.seriesUnit(name);
+    return v => formatMetric(v, unit);
+  }
+  /** A table cell (or total) of series number `index`. */
+  cell(s: ReportSection, v: number | null | undefined, index: number): string {
+    return formatMetric(v, this.seriesUnit(s.series?.[index]?.name));
   }
 
   period(): string { const sp = this._spec(); return formatPeriod(sp?.periodStart, sp?.periodEnd); }

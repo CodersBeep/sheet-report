@@ -29,6 +29,7 @@ import java.util.Map;
 public class ReportComposer {
 
     static final int NOTES_LIMIT = 5000;
+    static final int DEFAULT_CHART_TOP_N = 12;
     private static final String OTHER = "Other";
     private static final String BLANK = "(blank)";
     private static final BigDecimal HUNDRED = new BigDecimal("100");
@@ -42,7 +43,8 @@ public class ReportComposer {
 
     /** The report period: rows split into gap-filled, chronological buckets of the chosen size. */
     private record Period(String column, Granularity granularity, Map<LocalDate, List<Map<String, Object>>> buckets,
-                          List<Map<String, Object>> datedRows, List<String> warnings, LocalDate min, LocalDate max) { }
+                          List<Map<String, Object>> datedRows, List<String> warnings, LocalDate min, LocalDate max,
+                          Map<Map<String, Object>, LocalDate> rowDates) { }
 
     public ReportSpecification compose(ReportSpecification spec, DataTable table) {
         String unit = spec.getCurrency() == null ? "" : spec.getCurrency().trim();
@@ -106,7 +108,7 @@ public class ReportComposer {
 
         if (rows.stream().noneMatch(r -> r.containsKey(col))) {
             warnings.add("Column \"" + col + "\" was not found in the data.");
-            return new Period(col, g, buckets, dated, warnings, null, null);
+            return new Period(col, g, buckets, dated, warnings, null, null, new java.util.IdentityHashMap<>());
         }
         DateParser.ColumnDates parsed = DateParser.parseColumn(rows.stream().map(r -> r.get(col)).toList());
         if (parsed.unreadable() > 0) {
@@ -118,10 +120,12 @@ public class ReportComposer {
         LocalDate min = null;
         LocalDate max = null;
         Map<LocalDate, List<Map<String, Object>>> sparse = new java.util.TreeMap<>();
+        Map<Map<String, Object>, LocalDate> rowDates = new java.util.IdentityHashMap<>();
         for (int i = 0; i < rows.size(); i++) {
             LocalDate d = parsed.dates().get(i);
             if (d == null) continue;
             dated.add(rows.get(i));
+            rowDates.put(rows.get(i), d);
             sparse.computeIfAbsent(g.start(d), k -> new ArrayList<>()).add(rows.get(i));
             if (min == null || d.isBefore(min)) min = d;
             if (max == null || d.isAfter(max)) max = d;
@@ -131,7 +135,7 @@ public class ReportComposer {
                 buckets.put(b, sparse.getOrDefault(b, new ArrayList<>()));
             }
         }
-        return new Period(col, g, buckets, dated, warnings, min, max);
+        return new Period(col, g, buckets, dated, warnings, min, max, rowDates);
     }
 
     // ---------------------------------------------------------------- kpi
@@ -209,8 +213,27 @@ public class ReportComposer {
             warnings.add("Only one " + g.word() + " of data, so there is nothing to compare with.");
             return current;
         }
-        s.setPreviousPeriodLabel(g.label(prevKey));
-        List<MetricResult> previous = calc.apply(period.buckets().get(prevKey));
+        List<Map<String, Object>> prevRows = period.buckets().get(prevKey);
+        LocalDate lastDate = period.max();
+        LocalDate latestEnd = g.next(latest).minusDays(1);
+        if (lastDate.isBefore(latestEnd)) {
+            // Incomplete latest bucket: compare with the same stretch of the previous bucket.
+            long months = java.time.temporal.ChronoUnit.MONTHS.between(latest, lastDate.withDayOfMonth(1));
+            LocalDate monthStart = prevKey.plusMonths(months);
+            LocalDate cutoff = monthStart.withDayOfMonth(Math.min(lastDate.getDayOfMonth(), monthStart.lengthOfMonth()));
+            LocalDate prevEnd = g.next(prevKey).minusDays(1);
+            if (cutoff.isAfter(prevEnd)) cutoff = prevEnd;
+            final LocalDate limit = cutoff;
+            prevRows = prevRows.stream().filter(r -> {
+                LocalDate d = period.rowDates().get(r);
+                return d != null && !d.isAfter(limit);
+            }).toList();
+            s.setCurrentPeriodLabel(rangeLabel(latest, lastDate));
+            s.setPreviousPeriodLabel(rangeLabel(prevKey, cutoff));
+        } else {
+            s.setPreviousPeriodLabel(g.label(prevKey));
+        }
+        List<MetricResult> previous = calc.apply(prevRows);
         for (MetricResult m : current) {
             MetricResult p = previous.stream().filter(x -> x.getName().equals(m.getName())).findFirst().orElse(null);
             if (p == null) continue;
@@ -224,6 +247,13 @@ public class ReportComposer {
             }
         }
         return current;
+    }
+
+    /** "Jul 1 – Aug 19, 2026", or with the year on both ends when they differ. */
+    private static String rangeLabel(LocalDate from, LocalDate to) {
+        DateTimeFormatter shortFmt = DateTimeFormatter.ofPattern("MMM d", Locale.US);
+        if (from.getYear() == to.getYear()) return shortFmt.format(from) + " \u2013 " + LONG_DATE.format(to);
+        return LONG_DATE.format(from) + " \u2013 " + LONG_DATE.format(to);
     }
 
     private void addPeriodGrowth(List<MetricResult> metrics, Period period, String revenue, String unit, List<String> warnings) {
@@ -334,7 +364,15 @@ public class ReportComposer {
                 String key = v == null || v.toString().isBlank() ? BLANK : v.toString().trim();
                 groups.computeIfAbsent(key, k -> new ArrayList<>()).add(row);
             }
-            Map<String, List<Map<String, Object>>> ordered = orderAndFold(groups, count ? null : measures.get(0), agg, s.getTopN());
+            Integer topN = s.getTopN();
+            int total = groups.size();
+            boolean defaulted = !isTable && (topN == null || topN <= 0);
+            if (defaulted) topN = DEFAULT_CHART_TOP_N;
+            if (defaulted && total > topN) {
+                warnings.add("Showing the " + topN + " largest of " + total + " " + groupBy + " values; the other "
+                        + (total - topN) + " are combined in \"" + OTHER + "\".");
+            }
+            Map<String, List<Map<String, Object>>> ordered = orderAndFold(groups, count ? null : measures.get(0), agg, topN);
             groups.clear();
             groups.putAll(ordered);
         }

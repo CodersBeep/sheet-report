@@ -72,11 +72,11 @@
     <thead><tr><th>{{ s.groupBy }}</th>@for (x of s.series; track x.name) { <th>{{ x.name }}</th> }</tr></thead>
     <tbody>
       @for (l of s.labels; track $index; let i = $index) {
-        <tr><th scope="row">{{ l }}</th>@for (x of s.series; track x.name) { <td>{{ cell(s, x.values[i]) }}</td> }</tr>
+        <tr><th scope="row">{{ l }}</th>@for (x of s.series; track x.name; let j = $index) { <td>{{ cell(s, x.values[i], j) }}</td> }</tr>
       }
     </tbody>
     @if (s.totals?.length) {
-      <tfoot><tr class="totals"><th scope="row">Total</th>@for (t of s.totals; track $index) { <td>{{ cell(s, t) }}</td> }</tr></tfoot>
+      <tfoot><tr class="totals"><th scope="row">Total</th>@for (t of s.totals; track $index) { <td>{{ cell(s, t, $index) }}</td> }</tr></tfoot>
     }
   </table>
 </ng-template>

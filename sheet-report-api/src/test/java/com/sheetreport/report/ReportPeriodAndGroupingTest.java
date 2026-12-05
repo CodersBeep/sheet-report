@@ -229,7 +229,8 @@ class ReportPeriodAndGroupingTest {
     private DataTable twoMonths() {
         return table(List.of(
                 row("Date", "2026-07-03", "Revenue", 600, "Cost", 360), row("Date", "2026-07-20", "Revenue", 400, "Cost", 240),
-                row("Date", "2026-08-02", "Revenue", 1000, "Cost", 500), row("Date", "2026-08-25", "Revenue", 500, "Cost", 250)));
+                row("Date", "2026-08-02", "Revenue", 1000, "Cost", 500), row("Date", "2026-08-25", "Revenue", 500, "Cost", 250),
+                row("Date", "2026-08-31", "Revenue", 0, "Cost", 0)));
     }
 
     @Test
@@ -271,7 +272,8 @@ class ReportPeriodAndGroupingTest {
     @Test
     void compareWithAMissingMonthTreatsItAsZeroNotAsTheMonthBefore() {
         var out = composer.compose(spec("Date", null, "USD", section("kpi").revenueColumn("Revenue").compare(true).build()),
-                table(List.of(row("Date", "2026-06-03", "Revenue", 900), row("Date", "2026-08-02", "Revenue", 500))));
+                table(List.of(row("Date", "2026-06-03", "Revenue", 900), row("Date", "2026-08-02", "Revenue", 500),
+                        row("Date", "2026-08-31", "Revenue", 0))));
         var kpi = out.getSections().get(0);
         assertEquals("Jul 2026", kpi.getPreviousPeriodLabel());
         assertDecimal("0", metric(kpi, "Total Revenue").getPreviousValue());
@@ -306,7 +308,7 @@ class ReportPeriodAndGroupingTest {
         var out = composer.compose(spec("Date", "QUARTER", "USD",
                 section("kpi").dataPoints(List.of("Revenue")).aggregation("AVG").compare(true).build()),
                 table(List.of(row("Date", "2026-01-03", "Revenue", 100), row("Date", "2026-02-03", "Revenue", 200),
-                        row("Date", "2026-04-03", "Revenue", 300))));
+                        row("Date", "2026-06-30", "Revenue", 300))));
         var m = out.getSections().get(0).getMetrics().get(0);
         assertEquals("Q2 2026", out.getSections().get(0).getCurrentPeriodLabel());
         assertDecimal("300.00", m.getValue());
@@ -427,5 +429,111 @@ class ReportPeriodAndGroupingTest {
                 composer.compose(spec(null, null, "USD", section("notes").text("x".repeat(5001)).build()), architecture()));
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals("Notes are limited to 5,000 characters.", ex.getReason());
+    }
+
+    // ------------------------------------------------------------------ default top N and like-for-like comparison
+
+    private DataTable skus(int n) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int i = 1; i <= n; i++) rows.add(row("SKU", "S" + String.format("%03d", i), "Amount", i));
+        return table(rows);
+    }
+
+    private ReportSpecification.Section grouped(String type, Integer topN, DataTable t) {
+        var out = composer.compose(spec(null, null, "USD",
+                section(type).groupBy("SKU").measures(List.of("Amount")).aggregation("SUM").topN(topN).build()), t);
+        return out.getSections().get(0);
+    }
+
+    @Test
+    void chartOnManyCategoriesIsCappedAtTwelveWithOtherAndWarning() {
+        var s = grouped("chart", null, skus(314));
+        assertEquals(13, s.getLabels().size());
+        assertEquals("S314", s.getLabels().get(0));
+        assertEquals("Other", s.getLabels().get(12));
+        // 314..303 kept; others are 1..302 = 302*303/2
+        assertDecimal("45753", s.getSeries().get(0).getValues().get(12));
+        assertTrue(s.getWarnings().contains("Showing the 12 largest of 314 SKU values; the other 302 are combined in \"Other\"."));
+        assertEquals(13, grouped("chart", 0, skus(314)).getLabels().size());
+    }
+
+    @Test
+    void explicitTopNIsUnchangedAndTablesAreNotCapped() {
+        var c = grouped("chart", 5, skus(314));
+        assertEquals(6, c.getLabels().size());
+        assertTrue(c.getWarnings() == null);
+        var t = grouped("table", null, skus(314));
+        assertEquals(314, t.getLabels().size());
+        assertTrue(t.getWarnings() == null);
+        var few = grouped("chart", null, skus(12));
+        assertEquals(12, few.getLabels().size());
+        assertTrue(few.getWarnings() == null);
+    }
+
+    private ReportSpecification.Section compare(String granularity, DataTable t) {
+        var out = composer.compose(spec("Date", granularity, "USD",
+                section("kpi").revenueColumn("Revenue").compare(true).build(),
+                section("summary").build()), t);
+        return out.getSections().get(0);
+    }
+
+    @Test
+    void incompleteQuarterComparesSameDaysIntoThePreviousQuarter() {
+        var t = table(List.of(
+                row("Date", "2026-04-10", "Revenue", 100), row("Date", "2026-05-15", "Revenue", 200),
+                row("Date", "2026-05-25", "Revenue", 400), row("Date", "2026-06-10", "Revenue", 800),
+                row("Date", "2026-07-05", "Revenue", 300), row("Date", "2026-08-19", "Revenue", 500)));
+        var s = compare("QUARTER", t);
+        assertEquals("Jul 1 \u2013 Aug 19, 2026", s.getCurrentPeriodLabel());
+        assertEquals("Apr 1 \u2013 May 19, 2026", s.getPreviousPeriodLabel());
+        var rev = metric(s, "Total Revenue");
+        assertDecimal("800", rev.getValue());
+        assertDecimal("300", rev.getPreviousValue());
+        assertDecimal("166.67", rev.getChange());
+        var summary = composer.compose(spec("Date", "QUARTER", "USD", section("kpi").revenueColumn("Revenue").compare(true).build(),
+                section("summary").build()), t).getSections().get(1).getText();
+        assertTrue(summary.contains("In Jul 1 \u2013 Aug 19, 2026, revenue was $800, up 166.67% from Apr 1 \u2013 May 19, 2026."), summary);
+    }
+
+    @Test
+    void incompleteMonthComparesSameDaysAndMarginUsesMatchedRows() {
+        var t = table(List.of(
+                row("Date", "2026-07-10", "Revenue", 100, "Cost", 50), row("Date", "2026-07-25", "Revenue", 900, "Cost", 900),
+                row("Date", "2026-08-05", "Revenue", 50, "Cost", 10), row("Date", "2026-08-19", "Revenue", 150, "Cost", 90)));
+        var out = composer.compose(spec("Date", "MONTH", "USD",
+                section("kpi").revenueColumn("Revenue").costColumn("Cost").compare(true).build()), t);
+        var s = out.getSections().get(0);
+        assertEquals("Aug 1 \u2013 Aug 19, 2026", s.getCurrentPeriodLabel());
+        assertEquals("Jul 1 \u2013 Jul 19, 2026", s.getPreviousPeriodLabel());
+        var rev = metric(s, "Total Revenue");
+        assertDecimal("200", rev.getValue());
+        assertDecimal("100", rev.getPreviousValue());
+        assertDecimal("100.00", rev.getChange());
+        // margin now 50%, previous 50% (100 vs 50 cost)
+        assertDecimal("50.00", metric(s, "Margin").getValue());
+        assertDecimal("50.00", metric(s, "Margin").getPreviousValue());
+        assertDecimal("0.00", metric(s, "Margin").getChange());
+    }
+
+    @Test
+    void shortPreviousMonthClampsToItsEnd() {
+        var t = table(List.of(
+                row("Date", "2026-02-10", "Revenue", 100), row("Date", "2026-02-28", "Revenue", 100),
+                row("Date", "2026-03-30", "Revenue", 50)));
+        var s = compare("MONTH", t);
+        assertEquals("Feb 1 \u2013 Feb 28, 2026", s.getPreviousPeriodLabel());
+        assertDecimal("200", metric(s, "Total Revenue").getPreviousValue());
+    }
+
+    @Test
+    void completeLatestBucketKeepsOldLabelsAndBehaviour() {
+        var t = table(List.of(
+                row("Date", "2026-04-10", "Revenue", 100), row("Date", "2026-06-10", "Revenue", 800),
+                row("Date", "2026-07-05", "Revenue", 300), row("Date", "2026-09-30", "Revenue", 500)));
+        var s = compare("QUARTER", t);
+        assertEquals("Q3 2026", s.getCurrentPeriodLabel());
+        assertEquals("Q2 2026", s.getPreviousPeriodLabel());
+        assertDecimal("800", metric(s, "Total Revenue").getValue());
+        assertDecimal("900", metric(s, "Total Revenue").getPreviousValue());
     }
 }

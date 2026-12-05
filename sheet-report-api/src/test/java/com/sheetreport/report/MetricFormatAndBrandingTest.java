@@ -40,7 +40,14 @@ class MetricFormatAndBrandingTest {
 
     @Test void formatsMoneyPercentAndPlainNumbersTheUsWay() {
         assertEquals("$845,000", MetricFormat.format(new BigDecimal("845000"), "USD"));
-        assertEquals("$1,234.5", MetricFormat.format(new BigDecimal("1234.50"), "USD"));
+        assertEquals("$1,234.50", MetricFormat.format(new BigDecimal("1234.50"), "USD"));
+        assertEquals("$84,882.50", MetricFormat.format(new BigDecimal("84882.5"), "USD"));
+        assertEquals("$81,348", MetricFormat.format(new BigDecimal("81348.00"), "USD"));
+        assertEquals("$47,833.80", MetricFormat.format(new BigDecimal("47833.8"), "USD"));
+        assertEquals("-$31,889.20", MetricFormat.format(new BigDecimal("-31889.2"), "USD"));
+        assertEquals("\u20b92,865,278", MetricFormat.format(new BigDecimal("2865278"), "INR"));
+        assertEquals("$1,000", MetricFormat.format(new BigDecimal("999.999"), "USD"));
+        assertEquals("1,234.5", MetricFormat.format(new BigDecimal("1234.50"), ""));
         assertEquals("-$500", MetricFormat.format(new BigDecimal("-500"), "USD"));
         assertEquals("47.34%", MetricFormat.format(new BigDecimal("47.34"), "%"));
         assertEquals("1,200", MetricFormat.format(new BigDecimal("1200"), ""));

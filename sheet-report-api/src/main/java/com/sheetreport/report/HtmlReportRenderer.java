@@ -160,11 +160,35 @@ final class HtmlReportRenderer {
         return v == null ? "" : new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US)).format(v);
     }
 
-    /** Currency only when it is set and the section has exactly one series; otherwise plain numbers (mixed units stay honest). */
-    static Function<BigDecimal, String> valueFormatter(ReportSpecification spec, int seriesCount) {
+    /** KPI revenue and cost columns across the report: always money. */
+    static List<String> kpiMoneyColumns(ReportSpecification spec) {
+        List<String> cols = new java.util.ArrayList<>();
+        if (spec.getSections() != null) for (var sec : spec.getSections()) {
+            if (sec.getRevenueColumn() != null) cols.add(sec.getRevenueColumn());
+            if (sec.getCostColumn() != null) cols.add(sec.getCostColumn());
+        }
+        return cols;
+    }
+
+    /** One formatter per series: currency only for money columns (see MoneyColumns), plain numbers otherwise. */
+    static List<Function<BigDecimal, String>> seriesFormatters(ReportSpecification spec, List<ReportSpecification.Series> series) {
         String currency = spec.getCurrency();
-        if (currency != null && !currency.isBlank() && seriesCount == 1) return v -> MetricFormat.format(v, currency);
-        return HtmlReportRenderer::formatNumber;
+        List<String> kpi = kpiMoneyColumns(spec);
+        List<Function<BigDecimal, String>> out = new java.util.ArrayList<>();
+        for (var se : series) {
+            boolean money = currency != null && !currency.isBlank() && MoneyColumns.isMoney(se.getName(), kpi);
+            out.add(money ? v -> MetricFormat.format(v, currency) : HtmlReportRenderer::formatNumber);
+        }
+        return out;
+    }
+
+    /** The value axis shows currency only when every charted series is money. */
+    static Function<BigDecimal, String> axisFormatter(ReportSpecification spec, List<ReportSpecification.Series> shown) {
+        String currency = spec.getCurrency();
+        List<String> kpi = kpiMoneyColumns(spec);
+        boolean money = currency != null && !currency.isBlank() && !shown.isEmpty()
+                && shown.stream().allMatch(se -> MoneyColumns.isMoney(se.getName(), kpi));
+        return money ? v -> MetricFormat.format(v, currency) : HtmlReportRenderer::formatNumber;
     }
 
     // ---- tables ------------------------------------------------------------------------------------------
@@ -173,19 +197,19 @@ final class HtmlReportRenderer {
         List<String> labels = s.getLabels() == null ? List.of() : s.getLabels();
         List<ReportSpecification.Series> series = s.getSeries();
         if (labels.isEmpty() || series.isEmpty()) return "<p>No data to show.</p>";
-        Function<BigDecimal, String> fmt = valueFormatter(spec, series.size());
+        List<Function<BigDecimal, String>> fmts = seriesFormatters(spec, series);
         StringBuilder t = new StringBuilder("<table class=\"grid\"><thead><tr><th>")
                 .append(escape(s.getGroupBy() == null || s.getGroupBy().isBlank() ? "Group" : s.getGroupBy())).append("</th>");
         for (var se : series) t.append("<th>").append(escape(se.getName())).append("</th>");
         t.append("</tr></thead><tbody>");
         for (int i = 0; i < labels.size(); i++) {
             t.append("<tr><td>").append(escape(labels.get(i))).append("</td>");
-            for (var se : series) t.append("<td>").append(cell(se.getValues(), i, fmt)).append("</td>");
+            for (var se : series) t.append("<td>").append(cell(se.getValues(), i, fmts.get(series.indexOf(se)))).append("</td>");
             t.append("</tr>");
         }
         if (s.getTotals() != null && !s.getTotals().isEmpty()) {
             t.append("<tr class=\"total\"><td>Total</td>");
-            for (int j = 0; j < series.size(); j++) t.append("<td>").append(cell(s.getTotals(), j, fmt)).append("</td>");
+            for (int j = 0; j < series.size(); j++) t.append("<td>").append(cell(s.getTotals(), j, fmts.get(j))).append("</td>");
             t.append("</tr>");
         }
         return t.append("</tbody></table>").toString();
@@ -203,7 +227,8 @@ final class HtmlReportRenderer {
         List<ReportSpecification.Series> all = s.getSeries();
         if (labels.isEmpty() || all.isEmpty()) return "<p>No data to chart.</p>";
         List<ReportSpecification.Series> shown = all.size() > MAX_SERIES ? all.subList(0, MAX_SERIES) : all;
-        Function<BigDecimal, String> fmt = valueFormatter(spec, all.size());
+        Function<BigDecimal, String> axis = axisFormatter(spec, shown);
+        List<Function<BigDecimal, String>> fmts = seriesFormatters(spec, shown);
         double min = 0, max = 0;
         boolean any = false;
         for (var se : shown) {
@@ -223,7 +248,7 @@ final class HtmlReportRenderer {
             out.append("<span><i style=\"background:").append(COLORS[j]).append("\"></i>").append(escape(shown.get(j).getName())).append("</span>");
         }
         out.append("</div>");
-        out.append(period ? lineChart(labels, shown, min, max, fmt) : barChart(labels, shown, min, max, fmt));
+        out.append(period ? lineChart(labels, shown, min, max, axis) : barChart(labels, shown, min, max, fmts));
         if (all.size() > MAX_SERIES) {
             out.append("<p class=\"dropped\">Showing the first ").append(MAX_SERIES).append(" of ").append(all.size())
                     .append(" series. The others are not charted.</p>");
@@ -232,7 +257,7 @@ final class HtmlReportRenderer {
     }
 
     /** Horizontal bars: category labels on the left, value at the end of each bar. */
-    private static String barChart(List<String> labels, List<ReportSpecification.Series> series, double min, double max, Function<BigDecimal, String> fmt) {
+    private static String barChart(List<String> labels, List<ReportSpecification.Series> series, double min, double max, List<Function<BigDecimal, String>> fmts) {
         int k = series.size(), n = labels.size();
         int w = 640, labelW = 190, plotX = labelW + 8, plotW = w - plotX - 90, barH = 12, gap = 2;
         int rowH = k * (barH + gap) + 8, h = n * rowH + 8;
@@ -251,7 +276,7 @@ final class HtmlReportRenderer {
                 int by = y0 + j * (barH + gap);
                 g.append(f("<rect x=\"%.1f\" y=\"%d\" width=\"%.1f\" height=\"%d\" fill=\"%s\"/>", bx, by, bw, barH, COLORS[j]));
                 boolean neg = v < 0;
-                g.append(f("<text x=\"%.1f\" y=\"%d\" text-anchor=\"%s\" fill=\"#172033\">%s</text>", neg ? x - 4 : x + 4, by + barH - 2, neg ? "end" : "start", escape(fmt.apply(vals.get(i)))));
+                g.append(f("<text x=\"%.1f\" y=\"%d\" text-anchor=\"%s\" fill=\"#172033\">%s</text>", neg ? x - 4 : x + 4, by + barH - 2, neg ? "end" : "start", escape(fmts.get(j).apply(vals.get(i)))));
             }
         }
         return g.append("</svg>").toString();
