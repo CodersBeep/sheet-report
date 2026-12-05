@@ -34,6 +34,7 @@ export function meaningLabel(code: string | undefined): (typeof BUSINESS_MEANING
     case 'dates': return 'Transaction Date';
     case 'identifier': return 'Order / Invoice ID';
     case 'dimension': return 'Category / Sub-category';
+    case 'location': return 'Region / Country / Location';
     default: return 'Unmapped / Generic'; // currency_amount, measure, general, or an unknown code
   }
 }

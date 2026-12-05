@@ -66,7 +66,7 @@ public class ReportComposer {
             s.setWarnings(new ArrayList<>());
             switch (s.getType() == null ? "" : s.getType()) {
                 case "kpi" -> {
-                    s.setMetrics(kpi(table, s, cols, unit, period));
+                    s.setMetrics(kpi(table, s, cols, unit, period, HtmlReportRenderer.kpiMoneyColumns(spec)));
                     allMetrics.addAll(s.getMetrics());
                 }
                 case "chart" -> {
@@ -141,7 +141,8 @@ public class ReportComposer {
 
     // ---------------------------------------------------------------- kpi
 
-    private List<MetricResult> kpi(DataTable table, ReportSpecification.Section s, List<String> cols, String unit, Period period) {
+    private List<MetricResult> kpi(DataTable table, ReportSpecification.Section s, List<String> cols, String unit, Period period,
+                                   List<String> kpiMoney) {
         List<String> warnings = s.getWarnings();
         String revenue = blankToNull(s.getRevenueColumn());
         String cost = blankToNull(s.getCostColumn());
@@ -180,7 +181,8 @@ public class ReportComposer {
                     BigDecimal v = analytics.toBigDecimal(row.get(col));
                     if (v != null) values.add(v);
                 }
-                out.add(aggregate(agg, col, values, unit));
+                // The report currency only on money columns: a score or a count is shown as a plain number.
+                out.add(aggregate(agg, col, values, MoneyColumns.isMoney(col, kpiMoney) ? unit : ""));
             }
             return out;
         };
@@ -372,11 +374,14 @@ public class ReportComposer {
             int total = groups.size();
             boolean defaulted = !isTable && (topN == null || topN <= 0);
             if (defaulted) topN = DEFAULT_CHART_TOP_N;
-            if (defaulted && total > topN) {
+            // "Other" is the rest added up, which only means something for totals and counts. For an average,
+            // minimum or maximum the rest is left out instead.
+            boolean fold = agg.equals("SUM") || count;
+            if (topN != null && topN > 0 && total > topN && (defaulted || !fold)) {
                 warnings.add("Showing the " + topN + " largest of " + total + " " + groupBy + " values; the other "
-                        + (total - topN) + " are combined in \"" + OTHER + "\".");
+                        + (total - topN) + (fold ? " are combined in \"" + OTHER + "\"." : " are left out."));
             }
-            Map<String, List<Map<String, Object>>> ordered = orderAndFold(groups, count ? null : measures.get(0), agg, topN);
+            Map<String, List<Map<String, Object>>> ordered = orderAndFold(groups, count ? null : measures.get(0), agg, topN, fold);
             groups.clear();
             groups.putAll(ordered);
         }
@@ -401,7 +406,7 @@ public class ReportComposer {
 
     /** Sorts category groups by the first measure (largest first, ties by label) and folds the tail into Other. */
     private Map<String, List<Map<String, Object>>> orderAndFold(Map<String, List<Map<String, Object>>> groups, String firstMeasure,
-                                                               String agg, Integer topN) {
+                                                               String agg, Integer topN, boolean fold) {
         Map<String, BigDecimal> keyValue = new LinkedHashMap<>();
         groups.forEach((k, rows) -> keyValue.put(k, reduce(agg, rows, firstMeasure)));
         List<String> order = new ArrayList<>(groups.keySet());
@@ -411,7 +416,7 @@ public class ReportComposer {
         Map<String, List<Map<String, Object>>> result = new LinkedHashMap<>();
         int keep = topN != null && topN > 0 && order.size() > topN ? topN : order.size();
         for (int i = 0; i < keep; i++) result.put(order.get(i), groups.get(order.get(i)));
-        if (keep < order.size()) {
+        if (fold && keep < order.size()) {
             List<Map<String, Object>> folded = new ArrayList<>();
             for (int i = keep; i < order.size(); i++) folded.addAll(groups.get(order.get(i)));
             result.merge(OTHER, folded, (a, b) -> { a.addAll(b); return a; });
@@ -528,16 +533,32 @@ public class ReportComposer {
             boolean grouped = ("chart".equals(s.getType()) || "table".equals(s.getType())) && !isBlank(s.getGroupBy());
             if (!grouped || s.getGroupBy().equals(spec.getPeriodColumn())) continue;
             String agg = s.getAggregation() == null ? "SUM" : s.getAggregation().toUpperCase(Locale.ROOT);
-            if (!agg.equals("SUM") || s.getLabels() == null || s.getLabels().isEmpty() || s.getSeries() == null || s.getSeries().isEmpty()) continue;
+            boolean average = agg.equals("AVG") || agg.equals("AVERAGE");
+            if ((!agg.equals("SUM") && !average) || s.getLabels() == null || s.getLabels().isEmpty() || s.getSeries() == null || s.getSeries().isEmpty()) continue;
             List<BigDecimal> values = s.getSeries().get(0).getValues();
             BigDecimal total = values.stream().filter(v -> v != null).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal topValue = values.get(0);
             if (topValue == null || total.signum() <= 0 || topValue.signum() < 0) continue;
+            String measure = s.getSeries().get(0).getName();
+            List<String> kpiMoney = HtmlReportRenderer.kpiMoneyColumns(spec);
+            String shown = MetricFormat.format(topValue, MoneyColumns.isMoney(measure, kpiMoney) ? unit : "");
+            if (!MoneyColumns.isAdditive(measure, kpiMoney) || average) {
+                // A score, a rate or an average: name the highest, but a share of the sum would mean nothing.
+                boolean sayAverage = average && MoneyColumns.isAdditive(measure, kpiMoney);
+                return s.getLabels().get(0) + " had the highest " + (sayAverage ? "average " : "") + measure + ", at " + shown + ".";
+            }
             BigDecimal share = topValue.multiply(HUNDRED).divide(total, 1, RoundingMode.HALF_UP);
-            return s.getLabels().get(0) + " was the largest " + s.getGroupBy().toLowerCase(Locale.ROOT) + ", at "
-                    + MetricFormat.format(topValue, unit) + " (" + MetricFormat.format(share, "%") + " of the total).";
+            return s.getLabels().get(0) + " was the largest " + inSentence(s.getGroupBy()) + ", at "
+                    + shown + " (" + MetricFormat.format(share, "%") + " of the total).";
         }
         return null;
+    }
+
+    /** A column name inside a sentence: "Region" becomes "region", but an acronym such as "SKU" stays as written. */
+    static String inSentence(String name) {
+        String n = name.trim();
+        boolean acronym = n.length() > 1 && n.equals(n.toUpperCase(Locale.ROOT)) && n.chars().anyMatch(Character::isLetter);
+        return acronym ? n : n.toLowerCase(Locale.ROOT);
     }
 
     /** A day range such as "Aug 1–28, 2026", as opposed to a whole period such as "Aug 2026" or "Q3 2026". */

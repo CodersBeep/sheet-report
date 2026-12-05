@@ -326,16 +326,16 @@ class ReportPeriodAndGroupingTest {
     }
 
     @Test
-    void topNFoldsTheRestIntoOtherAndAveragesOverTheFoldedRows() {
+    void topNWithAnAverageLeavesTheRestOutInsteadOfAnOtherBar() {
         var out = composer.compose(spec(null, null, "USD",
                 section("chart").groupBy("Region").measures(List.of("Amount")).aggregation("AVG").topN(2).build()), regions());
         var chart = out.getSections().get(0);
-        assertEquals(List.of("A", "B", "Other"), chart.getLabels());
+        // "Other" is the rest added up; for an average there is nothing meaningful to add, so the rest is left out.
+        assertEquals(List.of("A", "B"), chart.getLabels());
         var v = chart.getSeries().get(0).getValues();
         assertDecimal("100.00", v.get(0));
         assertDecimal("40.00", v.get(1));
-        // Other = D (20) and four C rows (10 each): 60 / 5 = 12. Averaging the group averages would give (20 + 10) / 2 = 15.
-        assertDecimal("12.00", v.get(2));
+        assertTrue(chart.getWarnings().stream().anyMatch(w -> w.contains("are left out")), chart.getWarnings().toString());
     }
 
     @Test
@@ -535,5 +535,12 @@ class ReportPeriodAndGroupingTest {
         assertEquals("Q2 2026", s.getPreviousPeriodLabel());
         assertDecimal("800", metric(s, "Total Revenue").getValue());
         assertDecimal("900", metric(s, "Total Revenue").getPreviousValue());
+    }
+
+    @Test
+    void columnNamesInSentencesKeepAcronyms() {
+        assertEquals("region", ReportComposer.inSentence("Region"));
+        assertEquals("SKU", ReportComposer.inSentence("SKU"));
+        assertEquals("customer name", ReportComposer.inSentence("Customer Name"));
     }
 }

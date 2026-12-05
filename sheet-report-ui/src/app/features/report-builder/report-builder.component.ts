@@ -9,7 +9,7 @@ import { TemplateService } from '../../core/services/template.service';
 import { ColumnMapping } from '../../shared/models/mapping.models';
 import { ReportService, ReportTemplateInfo, SuggestColumn } from '../../core/services/report.service';
 import { Aggregation, Granularity, ReportSpecification, ReportSection } from '../../shared/models/report.models';
-import { UNIT_MESSAGE, isDateColumn, unitsCompatible } from '../../shared/units';
+import { UNIT_MESSAGE, isDateColumn, isMoney, isMoneyName, unitsCompatible } from '../../shared/units';
 
 export const NOTES_LIMIT = 5000;
 const GRANULARITY_WORD: Record<Granularity, string> = { MONTH: 'month', QUARTER: 'quarter', YEAR: 'year' };
@@ -280,10 +280,15 @@ export class ReportBuilderComponent {
     this.draggedIndex.set(null);
   }
 
-  /** Suggests a currency from a header such as "Revenue (INR)"; the user still confirms it. */
+  /**
+   * Suggests a currency from a header such as "Revenue (INR)"; the user still confirms it. A file with no money
+   * column (scores, counts, hours) gets no currency, so nothing is shown with a "$".
+   */
   private suggestCurrency(): string {
-    const col = this.spec().sections.find(s => s.revenueColumn)?.revenueColumn ?? '';
-    const code = /\(([A-Z]{3})\)/.exec(col)?.[1] ?? '';
+    const revenue = this.spec().sections.find(s => s.revenueColumn)?.revenueColumn;
+    const money = this.mappings.find(m => m.isMeasure && (isMoney(m) || isMoneyName(m.columnName)));
+    if (!revenue && !money) return '';
+    const code = /\(([A-Z]{3})\)/.exec(revenue ?? money?.columnName ?? '')?.[1] ?? '';
     return code && this.currencies.includes(code) ? code : 'USD'; // US default; a currency named in the header wins
   }
 
